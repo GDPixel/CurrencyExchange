@@ -21,8 +21,8 @@ import java.util.Map;
 @WebServlet({"/currencies", "/currency/*"})
 public class CurrencyServlet extends HttpServlet {
 
-    private static final CurrencyService currencyService = CurrencyService.getInstance();
-    private static final ObjectMapper mapper = new ObjectMapper();
+    private final CurrencyService currencyService = CurrencyService.getInstance();
+    private final ObjectMapper mapper = new ObjectMapper();
 
     @Override
     public void init(ServletConfig config) throws ServletException {
@@ -44,18 +44,15 @@ public class CurrencyServlet extends HttpServlet {
                 var currencyDTOs = currencyService.getAll();
                 sendJson(resp, HttpServletResponse.SC_OK, currencyDTOs);
             } else if (servletPath.equals("/currency")) {
-                String currencyCode = req.getPathInfo().substring(1);
+
+                String currencyCode = extractPathParameter(req);
                 ValidationUtil.validateCurrencyCode(currencyCode);
-//                if (ValidationUtil.validateCurrencyCode(currencyCode)) {
-//                    sendError(resp, HttpServletResponse.SC_BAD_REQUEST, "Код валюты указан не верно");
-//                    return;
-//                }
 
                 var currencyDTO = currencyService.getByCode(currencyCode);
                 sendJson(resp, HttpServletResponse.SC_OK, currencyDTO);
             }
         } catch (WrongInputException e) {
-            sendError(resp, HttpServletResponse.SC_BAD_REQUEST, "Код валюты указан не верно");
+            sendError(resp, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
         } catch (CurrencyNotFoundException e) {
             sendError(resp, HttpServletResponse.SC_NOT_FOUND, e.getMessage());
         } catch (DatabaseException e) {
@@ -65,22 +62,19 @@ public class CurrencyServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-
-        String name = req.getParameter("name");
-        String code = req.getParameter("code");
-        String sign = req.getParameter("sign");
-
-        if (name == null || code == null || sign == null
-            || name.trim().isEmpty() || code.trim().isEmpty() || sign.trim().isEmpty()) {
-
-            sendError(resp, HttpServletResponse.SC_BAD_REQUEST, "Отсутствует нужное поле формы");
-            return;
-        }
-
+        String servletPath = req.getServletPath();
         try {
-            CurrencyDTO currencyDTO = currencyService.create(code, name, sign);
-            sendJson(resp, HttpServletResponse.SC_CREATED, currencyDTO);
+            if (servletPath.equals("/currencies")) {
+                String name = getRequiredParameter(req, "name");
+                String code = getRequiredParameter(req, "code");
+                String sign = getRequiredParameter(req, "sign");
 
+                ValidationUtil.validateCurrencyCode(code);
+                CurrencyDTO currencyDTO = currencyService.create(code, name, sign);
+                sendJson(resp, HttpServletResponse.SC_CREATED, currencyDTO);
+            }
+        } catch (WrongInputException e) {
+            sendError(resp, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
         } catch (CodeAlreadyExistException e) {
             sendError(resp, HttpServletResponse.SC_CONFLICT, e.getMessage());
         } catch (DatabaseException e) {
@@ -101,5 +95,26 @@ public class CurrencyServlet extends HttpServlet {
     private void sendJson(HttpServletResponse resp, int statusCode, Object data) throws IOException {
         resp.setStatus(statusCode);
         mapper.writeValue(resp.getWriter(), data);
+    }
+
+    private String extractPathParameter(HttpServletRequest req) {
+        String pathInfo = req.getPathInfo();
+        if (pathInfo == null || pathInfo.equals("/")) {
+            throw new WrongInputException("параметр пути отсутствует");
+        }
+
+        String param = pathInfo.substring(1);
+        if (param.contains("/")) {
+            throw new WrongInputException("неверный URL формат");
+        }
+        return param;
+    }
+
+    private String getRequiredParameter(HttpServletRequest req, String param) {
+        String value = req.getParameter(param);
+        if (value == null || value.isBlank()) {
+            throw new WrongInputException("отсутствует нужное поле: " + param);
+        }
+        return value.trim();
     }
 }
