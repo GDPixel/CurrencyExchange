@@ -1,6 +1,8 @@
 package dao;
 
+import exception.CodeAlreadyExistException;
 import exception.DatabaseException;
+import exception.ExchangeRateAlreadyExistException;
 import model.ExchangeRate;
 import util.ConnectionManager;
 
@@ -33,6 +35,10 @@ public class ExchangeRateDAO {
             SELECT * FROM exchange_rates
             WHERE base_currency_id = ? AND target_currency_id = ?
             """;
+
+    //TODO: дублирование нужно куда-то вынести константы из ДАО
+    private static final int SQLITE_CONSTRAINT_UNIQUE = 2067;
+    private static final String UNIQUE_CONSTRAINT_MESSAGE = "UNIQUE";
 
     private ExchangeRateDAO() {
     }
@@ -90,7 +96,11 @@ public class ExchangeRateDAO {
             return exchangeRate;
 
         } catch (SQLException e) {
-            throw new DatabaseException();
+            if (e.getErrorCode() == SQLITE_CONSTRAINT_UNIQUE || e.getMessage().contains(UNIQUE_CONSTRAINT_MESSAGE)) {
+                throw new ExchangeRateAlreadyExistException("Валютная пара с таким кодом уже существует");
+            } else {
+                throw new DatabaseException();
+            }
         }
     }
 

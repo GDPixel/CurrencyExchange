@@ -5,6 +5,10 @@ import dao.CurrencyDAO;
 import dao.ExchangeRateDAO;
 import dto.ExchangeDTO;
 import dto.ExchangeRateDTO;
+import exception.DatabaseException;
+import exception.ExchangeRateAlreadyExistException;
+import exception.ExchangeRateNotFoundException;
+import exception.WrongInputException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -38,94 +42,114 @@ public class ExchangeRateServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String servletPath = req.getServletPath();
-        if (servletPath.equals("/exchangeRates")) {
-            List<ExchangeRate> exchangeRates = exchangeRateDAO.findAll();
-            List<ExchangeRateDTO> exchangeRateDTOs = new ArrayList<>();
+        try {
+            if (servletPath.equals("/exchangeRates")) {
+                List<ExchangeRate> exchangeRates = exchangeRateDAO.findAll();
+                List<ExchangeRateDTO> exchangeRateDTOs = new ArrayList<>();
 
-            for (ExchangeRate exchangeRate : exchangeRates) {
-                Optional<Currency> maybeBaseCurrency = currencyDAO.findById(exchangeRate.getBaseCurrencyId());
-                Optional<Currency> maybeTargetCurrency = currencyDAO.findById(exchangeRate.getTargetCurrencyId());
+                for (ExchangeRate exchangeRate : exchangeRates) {
+                    Optional<Currency> maybeBaseCurrency = currencyDAO.findById(exchangeRate.getBaseCurrencyId());
+                    Optional<Currency> maybeTargetCurrency = currencyDAO.findById(exchangeRate.getTargetCurrencyId());
+                    if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
+                        ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
+                                maybeBaseCurrency.get(),
+                                maybeTargetCurrency.get(),
+                                exchangeRate.getRate());
+                        exchangeRateDTOs.add(exchangeRateDTO);
+                    }
+                }
+                sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTOs);
+
+            } else if (servletPath.equals("/exchangeRate")) {
+                String currencyCodes = extractPathParameter(req);
+                if (currencyCodes.length() != 6) {
+                    throw new WrongInputException("Коды валют пары отсутствуют в адресе");
+                }
+                String baseCurrencyCode = currencyCodes.substring(0, 3);
+                String targetCurrencyCode = currencyCodes.substring(3, 6);
+                var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
+                var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
                 if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
-                    ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
-                            maybeBaseCurrency.get(),
-                            maybeTargetCurrency.get(),
-                            exchangeRate.getRate());
-                    exchangeRateDTOs.add(exchangeRateDTO);
-                }
-            }
-
-            sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTOs);
-        } else if (servletPath.equals("/exchangeRate")) {
-            // TODO USDRUB -> USD RUB проверить длину на 6 символов, 7 вместе с '/'
-            String baseCurrencyCode = req.getPathInfo().substring(1, 4);
-            String targetCurrencyCode = req.getPathInfo().substring(4, 7);
-            var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
-            var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
-            if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
-                Currency baseCurrency = maybeBaseCurrency.get();
-                Currency targetCurrency = maybeTargetCurrency.get();
-                var maybeExchangeRate = exchangeRateDAO.findByBaseAndTargetIds(baseCurrency.getId(), targetCurrency.getId());
-                if (maybeExchangeRate.isPresent()) {
-                    ExchangeRate exchangeRate = maybeExchangeRate.get();
-                    ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
-                            baseCurrency,
-                            targetCurrency,
-                            exchangeRate.getRate());
-                    sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTO);
+                    Currency baseCurrency = maybeBaseCurrency.get();
+                    Currency targetCurrency = maybeTargetCurrency.get();
+                    var maybeExchangeRate = exchangeRateDAO.findByBaseAndTargetIds(baseCurrency.getId(), targetCurrency.getId());
+                    if (maybeExchangeRate.isPresent()) {
+                        ExchangeRate exchangeRate = maybeExchangeRate.get();
+                        ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
+                                baseCurrency,
+                                targetCurrency,
+                                exchangeRate.getRate());
+                        sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTO);
+                    } else {
+                        throw new ExchangeRateNotFoundException("Обменный курс для пары не найден");
+                    }
                 } else {
-                    // ошибка! нету такой пары
+                    throw new ExchangeRateNotFoundException("Обменный курс для пары не найден");
                 }
 
-            } else {
-                // ошибка! одна из пар не существует либо обе..
+            } else if (servletPath.equals("/exchange")) {
+                String baseCurrencyCode = getRequiredParameter(req, "from");
+                String targetCurrencyCode = getRequiredParameter(req, "to");
+                double amount = Double.parseDouble(getRequiredParameter(req, "amount"));
+
+                var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
+                var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
+                if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
+                    Currency baseCurrency = maybeBaseCurrency.get();
+                    Currency targetCurrency = maybeTargetCurrency.get();
+                    ExchangeDTO exchangeDTO = exchangeService.exchange(baseCurrency, targetCurrency, amount);
+                    sendJson(resp, HttpServletResponse.SC_OK, exchangeDTO);
+                }
             }
-
-        } else if (servletPath.equals("/exchange")) {
-            // 1. парсим данные
-            String baseCurrencyCode = req.getParameter("from");
-            String targetCurrencyCode = req.getParameter("to");
-            double amount = Double.parseDouble(req.getParameter("amount"));
-
-            var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
-            var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
-            if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
-                Currency baseCurrency = maybeBaseCurrency.get();
-                Currency targetCurrency = maybeTargetCurrency.get();
-                ExchangeDTO exchangeDTO = exchangeService.exchange(baseCurrency, targetCurrency, amount);
-                sendJson(resp, HttpServletResponse.SC_OK, exchangeDTO);
-
-            }
+        } catch (WrongInputException e) {
+            sendError(resp, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
+        } catch (ExchangeRateNotFoundException e) {
+            sendError(resp, HttpServletResponse.SC_NOT_FOUND, e.getMessage());
+        } catch (DatabaseException e) {
+            sendError(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
         }
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        String baseCurrencyCode = req.getParameter("baseCurrencyCode");
-        String targetCurrencyCode = req.getParameter("targetCurrencyCode");
-        double rate = Double.parseDouble(req.getParameter("rate"));
-        // TODO проверить введенные данные
-        // 1. создать два объекта валют и если они не существуют в бд то исключение
-        // 2. создать exchangeRate
-        // 3. добавить его в бд
-        // 4. сформировать ДТО
+        //String baseCurrencyCode = req.getParameter("baseCurrencyCode");
+        //double rate = Double.parseDouble(req.getParameter("rate"));
+        //String baseCurrencyCode = req.getParameter("baseCurrencyCode");
+        try {
+            String baseCurrencyCode = getRequiredParameter(req, "baseCurrencyCode");
+            String targetCurrencyCode = getRequiredParameter(req, "targetCurrencyCode");
+            double rate = Double.parseDouble(getRequiredParameter(req, "rate"));
 
-        var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
-        var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
-        if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
-            Currency baseCurrency = maybeBaseCurrency.get();
-            Currency targetCurrency = maybeTargetCurrency.get();
+            // TODO проверить введенные данные
+            // 1. создать два объекта валют и если они не существуют в бд то исключение
+            // 2. создать exchangeRate
+            // 3. добавить его в бд
+            // 4. сформировать ДТО
 
-            ExchangeRate exchangeRate = new ExchangeRate();
-            exchangeRate.setBaseCurrencyId(baseCurrency.getId());
-            exchangeRate.setTargetCurrencyId(targetCurrency.getId());
-            exchangeRate.setRate(rate);
+            var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
+            var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
+            if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
+                Currency baseCurrency = maybeBaseCurrency.get();
+                Currency targetCurrency = maybeTargetCurrency.get();
 
-            exchangeRate = exchangeRateDAO.save(exchangeRate);
-            ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
-                    baseCurrency,
-                    targetCurrency,
-                    exchangeRate.getRate());
-            sendJson(resp, HttpServletResponse.SC_CREATED, exchangeRateDTO);
+                ExchangeRate exchangeRate = new ExchangeRate();
+                exchangeRate.setBaseCurrencyId(baseCurrency.getId());
+                exchangeRate.setTargetCurrencyId(targetCurrency.getId());
+                exchangeRate.setRate(rate);
+
+                exchangeRate = exchangeRateDAO.save(exchangeRate);
+                ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
+                        baseCurrency,
+                        targetCurrency,
+                        exchangeRate.getRate());
+                sendJson(resp, HttpServletResponse.SC_CREATED, exchangeRateDTO);
+            }
+        } catch (WrongInputException e) {
+            sendError(resp, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
+        } catch (ExchangeRateAlreadyExistException e) {
+            sendError(resp, HttpServletResponse.SC_CONFLICT, e.getMessage());
+        } catch (DatabaseException e) {
+            sendError(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
         }
     }
 
@@ -172,5 +196,26 @@ public class ExchangeRateServlet extends HttpServlet {
     private void sendJson(HttpServletResponse resp, int statusCode, Object data) throws IOException {
         resp.setStatus(statusCode);
         mapper.writeValue(resp.getWriter(), data);
+    }
+
+    private String extractPathParameter(HttpServletRequest req) {
+        String pathInfo = req.getPathInfo();
+        if (pathInfo == null || pathInfo.equals("/")) {
+            throw new WrongInputException("параметр пути отсутствует");
+        }
+
+        String param = pathInfo.substring(1);
+        if (param.contains("/")) {
+            throw new WrongInputException("неверный URL формат");
+        }
+        return param;
+    }
+
+    private String getRequiredParameter(HttpServletRequest req, String param) {
+        String value = req.getParameter(param);
+        if (value == null || value.isBlank()) {
+            throw new WrongInputException("отсутствует нужное поле: " + param);
+        }
+        return value.trim();
     }
 }
