@@ -33,7 +33,7 @@ public class CurrencyService {
 
     public CurrencyDTO getByCode(String code) {
         var currency = currencyDAO.findByCode(code)
-                .orElseThrow(() -> new CurrencyNotFoundException(code));
+                .orElseThrow(() -> new CurrencyNotFoundException("Валюта " + code + " не найдена"));
 
         return new CurrencyDTO(
                 currency.getId(),

@@ -5,10 +5,7 @@ import dao.CurrencyDAO;
 import dao.ExchangeRateDAO;
 import dto.ExchangeDTO;
 import dto.ExchangeRateDTO;
-import exception.DatabaseException;
-import exception.ExchangeRateAlreadyExistException;
-import exception.ExchangeRateNotFoundException;
-import exception.WrongInputException;
+import exception.*;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
@@ -112,9 +109,6 @@ public class ExchangeRateServlet extends HttpServlet {
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        //String baseCurrencyCode = req.getParameter("baseCurrencyCode");
-        //double rate = Double.parseDouble(req.getParameter("rate"));
-        //String baseCurrencyCode = req.getParameter("baseCurrencyCode");
         try {
             String baseCurrencyCode = getRequiredParameter(req, "baseCurrencyCode");
             String targetCurrencyCode = getRequiredParameter(req, "targetCurrencyCode");
@@ -143,9 +137,13 @@ public class ExchangeRateServlet extends HttpServlet {
                         targetCurrency,
                         exchangeRate.getRate());
                 sendJson(resp, HttpServletResponse.SC_CREATED, exchangeRateDTO);
+            } else {
+                throw new CurrencyNotFoundException("Одна (или обе) валюты из валютной пары не существует в БД");
             }
         } catch (WrongInputException e) {
             sendError(resp, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
+        } catch (CurrencyNotFoundException e) {
+            sendError(resp, HttpServletResponse.SC_NOT_FOUND, e.getMessage());
         } catch (ExchangeRateAlreadyExistException e) {
             sendError(resp, HttpServletResponse.SC_CONFLICT, e.getMessage());
         } catch (DatabaseException e) {
@@ -156,36 +154,47 @@ public class ExchangeRateServlet extends HttpServlet {
     @Override
     protected void doPatch(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
 
-        BufferedReader reader = req.getReader();
-        String body = reader.readLine();
-        // TODO проверить что это именно "rate=0.1" и не null
-        String rateValue = body.split("=")[1];
-        double rate = Double.parseDouble(rateValue);
+        try {
+            String rawRate = extractRateFromBody(req);
+            double rate = Double.parseDouble(rawRate);
 
-        // TODO USDRUB -> USD RUB проверить длину на 6 символов, 7 вместе с '/'
-        String baseCurrencyCode = req.getPathInfo().substring(1, 4);
-        String targetCurrencyCode = req.getPathInfo().substring(4, 7);
-
-        var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
-        var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
-        if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
-            Currency baseCurrency = maybeBaseCurrency.get();
-            Currency targetCurrency = maybeTargetCurrency.get();
-            var maybeExchangeRate = exchangeRateDAO.findByBaseAndTargetIds(baseCurrency.getId(), targetCurrency.getId());
-            if (maybeExchangeRate.isPresent()) {
-                ExchangeRate exchangeRate = maybeExchangeRate.get();
-
-                exchangeRate.setRate(rate);
-                exchangeRateDAO.update(exchangeRate);
-                ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
-                        baseCurrency,
-                        targetCurrency,
-                        exchangeRate.getRate());
-                sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTO);
+            String currencyCodes = extractPathParameter(req);
+            if (currencyCodes.length() != 6) {
+                throw new WrongInputException("Коды валют пары отсутствуют в адресе");
             }
+            String baseCurrencyCode = currencyCodes.substring(0, 3);
+            String targetCurrencyCode = currencyCodes.substring(3, 6);
+
+            var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
+            var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
+            if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
+                Currency baseCurrency = maybeBaseCurrency.get();
+                Currency targetCurrency = maybeTargetCurrency.get();
+                var maybeExchangeRate = exchangeRateDAO.findByBaseAndTargetIds(baseCurrency.getId(), targetCurrency.getId());
+                if (maybeExchangeRate.isPresent()) {
+                    ExchangeRate exchangeRate = maybeExchangeRate.get();
+
+                    exchangeRate.setRate(rate);
+                    exchangeRateDAO.update(exchangeRate);
+                    ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
+                            baseCurrency,
+                            targetCurrency,
+                            exchangeRate.getRate());
+                    sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTO);
+                } else {
+                    throw new ExchangeRateNotFoundException("Валютная пара отсутствует в базе данных");
+                }
+            } else {
+                throw new ExchangeRateNotFoundException("Валютная пара отсутствует в базе данных");
+            }
+        } catch (WrongInputException e) {
+            sendError(resp, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
+        } catch (ExchangeRateNotFoundException e) {
+            sendError(resp, HttpServletResponse.SC_NOT_FOUND, e.getMessage());
+        } catch (DatabaseException e) {
+            sendError(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
         }
 
-        //TODO ловим ошибки и исключения PATCH
     }
 
     private void sendError(HttpServletResponse resp, int statusCode, String message) throws IOException {
@@ -217,5 +226,19 @@ public class ExchangeRateServlet extends HttpServlet {
             throw new WrongInputException("отсутствует нужное поле: " + param);
         }
         return value.trim();
+    }
+
+    private String extractRateFromBody(HttpServletRequest req) throws IOException {
+        BufferedReader reader = req.getReader();
+        String body = reader.readLine();
+        if (body == null || body.isBlank()) {
+            throw new WrongInputException("Тело запроса отсутствует");
+        }
+        String[] parts = body.split("=", 2);
+        if (parts.length != 2 || !parts[0].equals("rate") || parts[1].isBlank()) {
+            throw new WrongInputException("Отсутствует или неверен параметр: rate");
+        }
+
+        return parts[1].trim();
     }
 }
