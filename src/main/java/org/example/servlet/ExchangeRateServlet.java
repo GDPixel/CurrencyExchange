@@ -1,6 +1,5 @@
 package org.example.servlet;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dao.CurrencyDAO;
 import dao.ExchangeRateDAO;
 import dto.ExchangeDTO;
@@ -8,7 +7,6 @@ import dto.ExchangeRateDTO;
 import exception.*;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.Currency;
@@ -19,12 +17,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 @WebServlet({"/exchangeRates", "/exchangeRate/*", "/exchange"})
-public class ExchangeRateServlet extends HttpServlet {
-    private final ObjectMapper mapper = new ObjectMapper();
+public class ExchangeRateServlet extends BaseServlet {
     private final ExchangeRateDAO exchangeRateDAO = ExchangeRateDAO.getInstance();
     private final CurrencyDAO currencyDAO = CurrencyDAO.getInstance();
     private final ExchangeService exchangeService = ExchangeService.getInstance();
@@ -195,37 +191,6 @@ public class ExchangeRateServlet extends HttpServlet {
             sendError(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
         }
 
-    }
-
-    private void sendError(HttpServletResponse resp, int statusCode, String message) throws IOException {
-        resp.setStatus(statusCode);
-        mapper.writeValue(resp.getWriter(), Map.of("message", message));
-    }
-
-    private void sendJson(HttpServletResponse resp, int statusCode, Object data) throws IOException {
-        resp.setStatus(statusCode);
-        mapper.writeValue(resp.getWriter(), data);
-    }
-
-    private String extractPathParameter(HttpServletRequest req) {
-        String pathInfo = req.getPathInfo();
-        if (pathInfo == null || pathInfo.equals("/")) {
-            throw new WrongInputException("параметр пути отсутствует");
-        }
-
-        String param = pathInfo.substring(1);
-        if (param.contains("/")) {
-            throw new WrongInputException("неверный URL формат");
-        }
-        return param;
-    }
-
-    private String getRequiredParameter(HttpServletRequest req, String param) {
-        String value = req.getParameter(param);
-        if (value == null || value.isBlank()) {
-            throw new WrongInputException("отсутствует нужное поле: " + param);
-        }
-        return value.trim();
     }
 
     private String extractRateFromBody(HttpServletRequest req) throws IOException {
