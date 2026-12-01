@@ -85,17 +85,13 @@ public class ExchangeRateServlet extends BaseServlet {
                 String targetCurrencyCode = getRequiredParameter(req, "to");
                 double amount = Double.parseDouble(getRequiredParameter(req, "amount"));
 
-                var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
-                var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
-                if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
-                    Currency baseCurrency = maybeBaseCurrency.get();
-                    Currency targetCurrency = maybeTargetCurrency.get();
-                    ExchangeDTO exchangeDTO = exchangeService.exchange(baseCurrency, targetCurrency, amount);
-                    sendJson(resp, HttpServletResponse.SC_OK, exchangeDTO);
-                }
+                ExchangeDTO exchangeDTO = exchangeService.exchange(baseCurrencyCode, targetCurrencyCode, amount);
+                sendJson(resp, HttpServletResponse.SC_OK, exchangeDTO);
             }
         } catch (WrongInputException e) {
             sendError(resp, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
+        } catch (ExchangeException e) {
+            sendError(resp, HttpServletResponse.SC_NOT_FOUND, e.getMessage());
         } catch (ExchangeRateNotFoundException e) {
             sendError(resp, HttpServletResponse.SC_NOT_FOUND, e.getMessage());
         } catch (DatabaseException e) {

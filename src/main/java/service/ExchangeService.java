@@ -3,23 +3,31 @@ package service;
 import dao.CurrencyDAO;
 import dao.ExchangeRateDAO;
 import dto.ExchangeDTO;
+import exception.CurrencyNotFoundException;
 import exception.ExchangeException;
+import exception.ExchangeRateNotFoundException;
 import model.Currency;
 
-import java.util.Optional;
 
 public class ExchangeService {
     private static final ExchangeService INSTANCE = new ExchangeService();
 
+    private final ExchangeRateDAO exchangeRateDAO = ExchangeRateDAO.getInstance();
+    private final CurrencyDAO currencyDAO = CurrencyDAO.getInstance();
+
     private ExchangeService() {
     }
 
-    public ExchangeDTO exchange(Currency from, Currency to, double amount) {
+    public ExchangeDTO exchange(String fromCurrencyCode, String toCurrencyCode, double amount) {
+        Currency from = currencyDAO.findByCode(fromCurrencyCode)
+                .orElseThrow(ExchangeException::new);
+        Currency to = currencyDAO.findByCode(toCurrencyCode)
+                .orElseThrow(ExchangeException::new);
+
         Double rate = null;
         Double convertedAmount = null;
         // if A -> B exist
-        ExchangeRateDAO exchangeRateDAO = ExchangeRateDAO.getInstance();
-        var mayBeExchangeRate  = exchangeRateDAO.findByBaseAndTargetIds(from.getId(), to.getId());
+        var mayBeExchangeRate = exchangeRateDAO.findByBaseAndTargetIds(from.getId(), to.getId());
         if (mayBeExchangeRate.isPresent()) {
             rate = mayBeExchangeRate.get().getRate();
             convertedAmount = amount * rate;
@@ -35,7 +43,7 @@ public class ExchangeService {
         }
 
         // if USD->A and USD->B => A -> B
-        var mayBeUSDCurrency = CurrencyDAO.getInstance().findByCode("USD");
+        var mayBeUSDCurrency = currencyDAO.findByCode("USD");
         if (mayBeUSDCurrency.isPresent()) {
             Long USDId = mayBeUSDCurrency.get().getId();
             var mayBeExchangeRateUSDtoTo = exchangeRateDAO.findByBaseAndTargetIds(USDId, to.getId());
