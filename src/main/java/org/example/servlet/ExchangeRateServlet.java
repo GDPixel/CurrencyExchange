@@ -1,7 +1,6 @@
 package org.example.servlet;
 
-import dao.CurrencyDAO;
-import dao.ExchangeRateDAO;
+import dto.CurrencyCodePair;
 import dto.ExchangeDTO;
 import dto.ExchangeRateDTO;
 import exception.*;
@@ -11,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import service.ExchangeRateService;
 import service.ExchangeService;
+import util.ValidationUtil;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -18,9 +18,6 @@ import java.util.List;
 
 @WebServlet({"/exchangeRates", "/exchangeRate/*", "/exchange"})
 public class ExchangeRateServlet extends BaseServlet {
-
-    private final ExchangeRateDAO exchangeRateDAO = ExchangeRateDAO.getInstance();
-    private final CurrencyDAO currencyDAO = CurrencyDAO.getInstance();
     private final ExchangeService exchangeService = ExchangeService.getInstance();
     private final ExchangeRateService exchangeRateService = ExchangeRateService.getInstance();
 
@@ -40,19 +37,21 @@ public class ExchangeRateServlet extends BaseServlet {
                 sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTOs);
 
             } else if (servletPath.equals("/exchangeRate")) {
-                String currencyCodes = extractPathParameter(req);
-                if (currencyCodes.length() != 6) {
-                    throw new WrongInputException("Коды валют пары отсутствуют в адресе");
-                }
-                String baseCurrencyCode = currencyCodes.substring(0, 3);
-                String targetCurrencyCode = currencyCodes.substring(3, 6);
-                ExchangeRateDTO exchangeRateDTO = exchangeRateService.getByCodePair(baseCurrencyCode, targetCurrencyCode);
+                String rawPair = extractPathParameter(req);
+
+                CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
+
+                ExchangeRateDTO exchangeRateDTO = exchangeRateService.getByCodePair(pair.baseCode(), pair.targetCode());
                 sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTO);
 
             } else if (servletPath.equals("/exchange")) {
                 String baseCurrencyCode = getRequiredParameter(req, "from");
                 String targetCurrencyCode = getRequiredParameter(req, "to");
+
+                ValidationUtil.validateCurrencyCode(baseCurrencyCode);
+                ValidationUtil.validateCurrencyCode(targetCurrencyCode);
                 double amount = Double.parseDouble(getRequiredParameter(req, "amount"));
+                //TODO валидировать amount
 
                 ExchangeDTO exchangeDTO = exchangeService.exchange(baseCurrencyCode, targetCurrencyCode, amount);
                 sendJson(resp, HttpServletResponse.SC_OK, exchangeDTO);
@@ -75,7 +74,12 @@ public class ExchangeRateServlet extends BaseServlet {
             if (servletPath.equals("/exchangeRates")) {
                 String baseCurrencyCode = getRequiredParameter(req, "baseCurrencyCode");
                 String targetCurrencyCode = getRequiredParameter(req, "targetCurrencyCode");
-                double rate = Double.parseDouble(getRequiredParameter(req, "rate"));
+                String rawRate = getRequiredParameter(req, "rate");
+
+                ValidationUtil.validateCurrencyCode(baseCurrencyCode);
+                ValidationUtil.validateCurrencyCode(targetCurrencyCode);
+                double rate = Double.parseDouble(rawRate);
+                //TODO валидировать rate
 
                 ExchangeRateDTO exchangeRateDTO = exchangeRateService.create(baseCurrencyCode, targetCurrencyCode, rate);
                 sendJson(resp, HttpServletResponse.SC_CREATED, exchangeRateDTO);
@@ -96,17 +100,14 @@ public class ExchangeRateServlet extends BaseServlet {
         String servletPath = req.getServletPath();
         try {
             if (servletPath.equals("/exchangeRate")) {
+                String rawPair = extractPathParameter(req);
                 String rawRate = extractRateFromBody(req);
+
+                CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
                 double rate = Double.parseDouble(rawRate);
+                //TODO валидировать rate
 
-                String currencyCodes = extractPathParameter(req);
-                if (currencyCodes.length() != 6) {
-                    throw new WrongInputException("Коды валют пары отсутствуют в адресе");
-                }
-                String baseCurrencyCode = currencyCodes.substring(0, 3);
-                String targetCurrencyCode = currencyCodes.substring(3, 6);
-
-                var exchangeRateDTO = exchangeRateService.updateRate(baseCurrencyCode, targetCurrencyCode, rate);
+                var exchangeRateDTO = exchangeRateService.updateRate(pair.baseCode(), pair.targetCode(), rate);
                 sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTO);
             }
         } catch (WrongInputException e) {
