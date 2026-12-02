@@ -2,8 +2,10 @@ package dto;
 
 import model.Currency;
 
-public record ExchangeDTO(Currency targetCurrency, Currency baseCurrency, double rate, double amount,
-                          double convertedAmount) {
+import java.math.BigDecimal;
+
+public record ExchangeDTO(Currency targetCurrency, Currency baseCurrency, BigDecimal rate, BigDecimal amount,
+                          BigDecimal convertedAmount) {
 
     @Override
     public String toString() {

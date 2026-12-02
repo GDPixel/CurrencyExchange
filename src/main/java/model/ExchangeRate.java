@@ -1,13 +1,15 @@
 package model;
 
+import java.math.BigDecimal;
+
 public class ExchangeRate {
     private Long id;
     private Long baseCurrencyId;
     private Long targetCurrencyId;
     //TODO rate должен сохранять точность double не подходит
-    private double rate;
+    private BigDecimal rate;
 
-    public ExchangeRate(Long id, Long baseCurrencyId, Long targetCurrencyId, double rate) {
+    public ExchangeRate(Long id, Long baseCurrencyId, Long targetCurrencyId, BigDecimal rate) {
         this.id = id;
         this.baseCurrencyId = baseCurrencyId;
         this.targetCurrencyId = targetCurrencyId;
@@ -42,11 +44,11 @@ public class ExchangeRate {
         this.targetCurrencyId = targetCurrencyId;
     }
 
-    public double getRate() {
+    public BigDecimal getRate() {
         return rate;
     }
 
-    public void setRate(double rate) {
+    public void setRate(BigDecimal rate) {
         this.rate = rate;
     }
 

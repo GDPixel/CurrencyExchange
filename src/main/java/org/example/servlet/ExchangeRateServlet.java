@@ -14,6 +14,7 @@ import util.ValidationUtil;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.List;
 
 @WebServlet({"/exchangeRates", "/exchangeRate/*", "/exchange"})
@@ -47,10 +48,10 @@ public class ExchangeRateServlet extends BaseServlet {
             } else if (servletPath.equals("/exchange")) {
                 String baseCurrencyCode = getRequiredParameter(req, "from");
                 String targetCurrencyCode = getRequiredParameter(req, "to");
-
+                String rawAmount = getRequiredParameter(req, "amount");
                 ValidationUtil.validateCurrencyCode(baseCurrencyCode);
                 ValidationUtil.validateCurrencyCode(targetCurrencyCode);
-                double amount = Double.parseDouble(getRequiredParameter(req, "amount"));
+                BigDecimal amount = new BigDecimal(rawAmount);
                 //TODO валидировать amount
 
                 ExchangeDTO exchangeDTO = exchangeService.exchange(baseCurrencyCode, targetCurrencyCode, amount);
@@ -78,7 +79,7 @@ public class ExchangeRateServlet extends BaseServlet {
 
                 ValidationUtil.validateCurrencyCode(baseCurrencyCode);
                 ValidationUtil.validateCurrencyCode(targetCurrencyCode);
-                double rate = Double.parseDouble(rawRate);
+                BigDecimal rate = new BigDecimal(rawRate);
                 //TODO валидировать rate
 
                 ExchangeRateDTO exchangeRateDTO = exchangeRateService.create(baseCurrencyCode, targetCurrencyCode, rate);
@@ -104,7 +105,7 @@ public class ExchangeRateServlet extends BaseServlet {
                 String rawRate = extractRateFromBody(req);
 
                 CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
-                double rate = Double.parseDouble(rawRate);
+                BigDecimal rate = new BigDecimal(rawRate);
                 //TODO валидировать rate
 
                 var exchangeRateDTO = exchangeRateService.updateRate(pair.baseCode(), pair.targetCode(), rate);

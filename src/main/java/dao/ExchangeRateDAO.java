@@ -85,7 +85,7 @@ public class ExchangeRateDAO {
             var preparedStatement = connection.prepareStatement(SAVE_SQL, Statement.RETURN_GENERATED_KEYS);
             preparedStatement.setLong(1, exchangeRate.getBaseCurrencyId());
             preparedStatement.setLong(2, exchangeRate.getTargetCurrencyId());
-            preparedStatement.setDouble(3, exchangeRate.getRate());
+            preparedStatement.setBigDecimal(3, exchangeRate.getRate());
             preparedStatement.executeUpdate();
 
             var generatedKeys = preparedStatement.getGeneratedKeys();
@@ -109,7 +109,7 @@ public class ExchangeRateDAO {
             var preparedStatement = connection.prepareStatement(UPDATE_SQL);
             preparedStatement.setLong(1, exchangeRate.getBaseCurrencyId());
             preparedStatement.setLong(2, exchangeRate.getTargetCurrencyId());
-            preparedStatement.setDouble(3, exchangeRate.getRate());
+            preparedStatement.setBigDecimal(3, exchangeRate.getRate());
             preparedStatement.setLong(4, exchangeRate.getId());
 
             preparedStatement.executeUpdate();
@@ -122,6 +122,6 @@ public class ExchangeRateDAO {
         return new ExchangeRate(resultSet.getLong("id"),
                 resultSet.getLong("base_currency_id"),
                 resultSet.getLong("target_currency_id"),
-                resultSet.getDouble("rate"));
+                resultSet.getBigDecimal("rate"));
     }
 }

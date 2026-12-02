@@ -2,7 +2,9 @@ package dto;
 
 import model.Currency;
 
-public record ExchangeRateDTO(Long id, Currency baseCurrency, Currency targetCurrency, double rate) {
+import java.math.BigDecimal;
+
+public record ExchangeRateDTO(Long id, Currency baseCurrency, Currency targetCurrency, BigDecimal rate) {
 
     @Override
     public String toString() {

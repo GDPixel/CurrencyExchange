@@ -3,13 +3,17 @@ package service;
 import dao.CurrencyDAO;
 import dao.ExchangeRateDAO;
 import dto.ExchangeDTO;
-import exception.CurrencyNotFoundException;
 import exception.ExchangeException;
-import exception.ExchangeRateNotFoundException;
 import model.Currency;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 
 public class ExchangeService {
+    private static final int SCALE = 6;
+    private static final String PIVOT_CURRENCY = "USD";
+
     private static final ExchangeService INSTANCE = new ExchangeService();
 
     private final ExchangeRateDAO exchangeRateDAO = ExchangeRateDAO.getInstance();
@@ -18,39 +22,42 @@ public class ExchangeService {
     private ExchangeService() {
     }
 
-    public ExchangeDTO exchange(String fromCurrencyCode, String toCurrencyCode, double amount) {
+    public ExchangeDTO exchange(String fromCurrencyCode, String toCurrencyCode, BigDecimal amount) {
         Currency from = currencyDAO.findByCode(fromCurrencyCode)
                 .orElseThrow(ExchangeException::new);
         Currency to = currencyDAO.findByCode(toCurrencyCode)
                 .orElseThrow(ExchangeException::new);
 
-        Double rate = null;
-        Double convertedAmount = null;
+        BigDecimal rate = null;
+        BigDecimal convertedAmount = null;
         // if A -> B exist
         var mayBeExchangeRate = exchangeRateDAO.findByBaseAndTargetIds(from.getId(), to.getId());
         if (mayBeExchangeRate.isPresent()) {
             rate = mayBeExchangeRate.get().getRate();
-            convertedAmount = amount * rate;
+            convertedAmount = amount.multiply(rate);
             return new ExchangeDTO(from, to, rate, amount, convertedAmount);
         }
 
         // if B -> A exist
         mayBeExchangeRate = exchangeRateDAO.findByBaseAndTargetIds(to.getId(), from.getId());
         if (mayBeExchangeRate.isPresent()) {
-            rate = 1.0 / mayBeExchangeRate.get().getRate();
-            convertedAmount = amount * rate;
+            rate = mayBeExchangeRate.get().getRate();
+            rate = BigDecimal.ONE.divide(rate,SCALE, RoundingMode.HALF_EVEN);
+            convertedAmount = amount.multiply(rate);
             return new ExchangeDTO(from, to, rate, amount, convertedAmount);
         }
 
         // if USD->A and USD->B => A -> B
-        var mayBeUSDCurrency = currencyDAO.findByCode("USD");
-        if (mayBeUSDCurrency.isPresent()) {
-            Long USDId = mayBeUSDCurrency.get().getId();
-            var mayBeExchangeRateUSDtoTo = exchangeRateDAO.findByBaseAndTargetIds(USDId, to.getId());
-            var mayBeExchangeRateUSDtoFrom = exchangeRateDAO.findByBaseAndTargetIds(USDId, from.getId());
-            if (mayBeExchangeRateUSDtoFrom.isPresent() && mayBeExchangeRateUSDtoTo.isPresent()) {
-                rate = mayBeExchangeRateUSDtoTo.get().getRate() / mayBeExchangeRateUSDtoFrom.get().getRate();
-                convertedAmount = amount * rate;
+        var mayBePivotCurrency = currencyDAO.findByCode(PIVOT_CURRENCY);
+        if (mayBePivotCurrency.isPresent()) {
+            Long PivotCurrencyId = mayBePivotCurrency.get().getId();
+            var mayBeExchangeRatePivotCurrencyToTo = exchangeRateDAO.findByBaseAndTargetIds(PivotCurrencyId, to.getId());
+            var mayBeExchangeRatePivotCurrencyToFrom = exchangeRateDAO.findByBaseAndTargetIds(PivotCurrencyId, from.getId());
+            if (mayBeExchangeRatePivotCurrencyToFrom.isPresent() && mayBeExchangeRatePivotCurrencyToTo.isPresent()) {
+                BigDecimal ratePivotCurrencyToTo = mayBeExchangeRatePivotCurrencyToTo.get().getRate();
+                BigDecimal ratePivotCurrencyToFrom = mayBeExchangeRatePivotCurrencyToFrom.get().getRate();
+                rate = ratePivotCurrencyToTo.multiply(ratePivotCurrencyToFrom);
+                convertedAmount = amount.multiply(rate);
                 return new ExchangeDTO(from, to, rate, amount, convertedAmount);
             }
         }

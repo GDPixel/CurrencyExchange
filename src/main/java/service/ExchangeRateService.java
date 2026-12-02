@@ -8,6 +8,7 @@ import exception.ExchangeRateNotFoundException;
 import model.Currency;
 import model.ExchangeRate;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -58,7 +59,7 @@ public class ExchangeRateService {
         }
     }
 
-    public ExchangeRateDTO create(String baseCurrencyCode, String targetCurrencyCode, double rate) {
+    public ExchangeRateDTO create(String baseCurrencyCode, String targetCurrencyCode, BigDecimal rate) {
         var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
         var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
         if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
@@ -80,7 +81,7 @@ public class ExchangeRateService {
         }
     }
 
-    public ExchangeRateDTO updateRate(String baseCurrencyCode, String targetCurrencyCode, double rate) {
+    public ExchangeRateDTO updateRate(String baseCurrencyCode, String targetCurrencyCode, BigDecimal rate) {
         var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
         var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
         if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
