@@ -3,31 +3,86 @@ package util;
 import dto.CurrencyCodePair;
 import exception.WrongInputException;
 
+import java.math.BigDecimal;
+
 public final class ValidationUtil {
+    private static final BigDecimal MAX_RATE = new BigDecimal("1000000");
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("1000000000");
+
+    private static final int CURRENCY_CODE_LENGTH = 3;
+    private static final int CURRENCY_PAIR_LENGTH = 6;
+    private static final int MAX_CURRENCY_NAME_LENGTH = 50;
+    private static final int MAX_CURRENCY_SIGN_LENGTH = 5;
+
     private ValidationUtil() {
+    }
+
+    public static void validateCurrency(String name, String code, String sign) {
+        if (name == null || name.isBlank() || name.trim().length() > MAX_CURRENCY_NAME_LENGTH) {
+            throw new WrongInputException("имя валюты должно быть от 1 до %d символов".formatted(MAX_CURRENCY_NAME_LENGTH));
+        }
+
+        validateCurrencyCode(code);
+
+        if (sign == null || sign.isBlank() || sign.trim().length() > MAX_CURRENCY_SIGN_LENGTH) {
+            throw new WrongInputException("знак валюты должен быть от 1 до %d символов".formatted(MAX_CURRENCY_SIGN_LENGTH));
+        }
     }
 
     public static void validateCurrencyCode(String code) {
         if ((code == null) || !code.matches("^[A-Z]{3}$")) {
             throw new WrongInputException("код валюты должен состоять из 3 английских букв");
         }
+
+        try {
+            java.util.Currency.getInstance(code);
+        } catch (IllegalArgumentException e) {
+            throw new WrongInputException("неизвестная валюта, валюта должна быть из ISO 4217");
+        }
     }
 
     public static CurrencyCodePair parseAndValidateCurrencyCode(String rawPair) {
-        if (rawPair == null || rawPair.length() != 6) {
-            throw new WrongInputException("Валютная пара должна состоять из 6 символов");
+        if (rawPair == null || rawPair.length() != CURRENCY_PAIR_LENGTH) {
+            throw new WrongInputException("валютная пара должна состоять из 6 символов");
         }
 
-        String baseCode = rawPair.substring(0, 3);
-        String targetCode = rawPair.substring(3, 6);
+        String baseCode = rawPair.substring(0, CURRENCY_CODE_LENGTH);
+        String targetCode = rawPair.substring(CURRENCY_CODE_LENGTH, CURRENCY_PAIR_LENGTH);
 
         validateCurrencyCode(baseCode);
         validateCurrencyCode(targetCode);
 
         if (baseCode.equals(targetCode)) {
-            throw new WrongInputException("Валютные коды не должны быть одинаковыми");
+            throw new WrongInputException("валютные коды не должны быть одинаковыми");
         }
 
         return new CurrencyCodePair(baseCode, targetCode);
+    }
+
+    public static BigDecimal parseAndValidateRate(String rawRate) {
+        return parsePositiveBigDecimal(rawRate, "rate", MAX_RATE);
+    }
+
+    public static BigDecimal parseAndValidateAmount(String rawAmount) {
+        return parsePositiveBigDecimal(rawAmount, "amount", MAX_AMOUNT);
+    }
+
+    private static BigDecimal parsePositiveBigDecimal(String rawValue, String fieldName, BigDecimal maxValue) {
+        if (rawValue == null || rawValue.isBlank()) {
+            throw new WrongInputException("параметр %s отсутствует".formatted(fieldName));
+        }
+
+        try {
+            BigDecimal value = new BigDecimal(rawValue);
+            if (value.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new WrongInputException(fieldName + " должно быть больше нуля");
+            }
+            if (value.compareTo(maxValue) > 0) {
+                throw new WrongInputException(fieldName + " не должно превышать " + maxValue.toPlainString());
+            }
+            return value;
+        } catch (NumberFormatException e) {
+            throw new WrongInputException(fieldName + " должно быть корректным числом");
+        }
     }
 }

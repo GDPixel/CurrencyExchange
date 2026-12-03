@@ -59,7 +59,7 @@ public class CurrencyServlet extends BaseServlet {
                 String code = getRequiredParameter(req, "code");
                 String sign = getRequiredParameter(req, "sign");
 
-                ValidationUtil.validateCurrencyCode(code);
+                ValidationUtil.validateCurrency(name, code, sign);
                 CurrencyDTO currencyDTO = currencyService.create(code, name, sign);
                 sendJson(resp, HttpServletResponse.SC_CREATED, currencyDTO);
             }

@@ -49,10 +49,10 @@ public class ExchangeRateServlet extends BaseServlet {
                 String baseCurrencyCode = getRequiredParameter(req, "from");
                 String targetCurrencyCode = getRequiredParameter(req, "to");
                 String rawAmount = getRequiredParameter(req, "amount");
+
                 ValidationUtil.validateCurrencyCode(baseCurrencyCode);
                 ValidationUtil.validateCurrencyCode(targetCurrencyCode);
-                BigDecimal amount = new BigDecimal(rawAmount);
-                //TODO валидировать amount
+                BigDecimal amount = ValidationUtil.parseAndValidateAmount(rawAmount);
 
                 ExchangeDTO exchangeDTO = exchangeService.exchange(baseCurrencyCode, targetCurrencyCode, amount);
                 sendJson(resp, HttpServletResponse.SC_OK, exchangeDTO);
@@ -79,8 +79,7 @@ public class ExchangeRateServlet extends BaseServlet {
 
                 ValidationUtil.validateCurrencyCode(baseCurrencyCode);
                 ValidationUtil.validateCurrencyCode(targetCurrencyCode);
-                BigDecimal rate = new BigDecimal(rawRate);
-                //TODO валидировать rate
+                BigDecimal rate = ValidationUtil.parseAndValidateRate(rawRate);
 
                 ExchangeRateDTO exchangeRateDTO = exchangeRateService.create(baseCurrencyCode, targetCurrencyCode, rate);
                 sendJson(resp, HttpServletResponse.SC_CREATED, exchangeRateDTO);
@@ -105,8 +104,7 @@ public class ExchangeRateServlet extends BaseServlet {
                 String rawRate = extractRateFromBody(req);
 
                 CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
-                BigDecimal rate = new BigDecimal(rawRate);
-                //TODO валидировать rate
+                BigDecimal rate = ValidationUtil.parseAndValidateRate(rawRate);
 
                 var exchangeRateDTO = exchangeRateService.updateRate(pair.baseCode(), pair.targetCode(), rate);
                 sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTO);
