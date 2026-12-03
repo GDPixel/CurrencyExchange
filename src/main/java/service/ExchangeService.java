@@ -11,7 +11,8 @@ import java.math.RoundingMode;
 
 
 public class ExchangeService {
-    private static final int SCALE = 6;
+    private static final int RATE_SCALE = 6;
+    private static final int AMOUNT_SCALE = 2;
     private static final String PIVOT_CURRENCY = "USD";
 
     private static final ExchangeService INSTANCE = new ExchangeService();
@@ -34,7 +35,7 @@ public class ExchangeService {
         var mayBeExchangeRate = exchangeRateDAO.findByBaseAndTargetIds(from.getId(), to.getId());
         if (mayBeExchangeRate.isPresent()) {
             rate = mayBeExchangeRate.get().getRate();
-            convertedAmount = amount.multiply(rate);
+            convertedAmount = amount.multiply(rate).setScale(AMOUNT_SCALE, RoundingMode.HALF_EVEN);
             return new ExchangeDTO(from, to, rate, amount, convertedAmount);
         }
 
@@ -42,8 +43,8 @@ public class ExchangeService {
         mayBeExchangeRate = exchangeRateDAO.findByBaseAndTargetIds(to.getId(), from.getId());
         if (mayBeExchangeRate.isPresent()) {
             rate = mayBeExchangeRate.get().getRate();
-            rate = BigDecimal.ONE.divide(rate,SCALE, RoundingMode.HALF_EVEN);
-            convertedAmount = amount.multiply(rate);
+            rate = BigDecimal.ONE.divide(rate,RATE_SCALE, RoundingMode.HALF_EVEN);
+            convertedAmount = amount.multiply(rate).setScale(AMOUNT_SCALE, RoundingMode.HALF_EVEN);
             return new ExchangeDTO(from, to, rate, amount, convertedAmount);
         }
 
@@ -56,8 +57,8 @@ public class ExchangeService {
             if (mayBeExchangeRatePivotCurrencyToFrom.isPresent() && mayBeExchangeRatePivotCurrencyToTo.isPresent()) {
                 BigDecimal ratePivotCurrencyToTo = mayBeExchangeRatePivotCurrencyToTo.get().getRate();
                 BigDecimal ratePivotCurrencyToFrom = mayBeExchangeRatePivotCurrencyToFrom.get().getRate();
-                rate = ratePivotCurrencyToTo.multiply(ratePivotCurrencyToFrom);
-                convertedAmount = amount.multiply(rate);
+                rate = ratePivotCurrencyToTo.multiply(ratePivotCurrencyToFrom).setScale(RATE_SCALE, RoundingMode.HALF_EVEN);
+                convertedAmount = amount.multiply(rate).setScale(AMOUNT_SCALE, RoundingMode.HALF_EVEN);
                 return new ExchangeDTO(from, to, rate, amount, convertedAmount);
             }
         }
