@@ -2,10 +2,12 @@ package util;
 
 import dto.CurrencyCodePair;
 import exception.WrongInputException;
+import lombok.experimental.UtilityClass;
 
 import java.math.BigDecimal;
 
-public final class ValidationUtil {
+@UtilityClass
+public class ValidationUtil {
     private static final BigDecimal MAX_RATE = new BigDecimal("1000000");
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("1000000000");
 
@@ -13,9 +15,6 @@ public final class ValidationUtil {
     private static final int CURRENCY_PAIR_LENGTH = 6;
     private static final int MAX_CURRENCY_NAME_LENGTH = 50;
     private static final int MAX_CURRENCY_SIGN_LENGTH = 5;
-
-    private ValidationUtil() {
-    }
 
     public static void validateCurrency(String name, String code, String sign) {
         if (name == null || name.isBlank() || name.trim().length() > MAX_CURRENCY_NAME_LENGTH) {
