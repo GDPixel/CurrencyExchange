@@ -1,10 +1,9 @@
 package dao;
 
-import exception.CodeAlreadyExistException;
 import exception.DatabaseException;
 import exception.ExchangeRateAlreadyExistException;
 import model.ExchangeRate;
-import util.ConnectionManager;
+import util.DataSource;
 
 import java.sql.*;
 import java.util.ArrayList;
@@ -49,7 +48,8 @@ public class ExchangeRateDAO {
 
     public List<ExchangeRate> findAll() {
         List<ExchangeRate> exchangeRates = new ArrayList<>();
-        try (var connection = ConnectionManager.open()) {
+        // try (var connection = ConnectionManager.open()) {
+        try (var connection = DataSource.getConnection()) {
             var preparedStatement = connection.prepareStatement(FIND_ALL_SQL);
             var resultSet = preparedStatement.executeQuery();
             while (resultSet.next()) {
@@ -63,7 +63,8 @@ public class ExchangeRateDAO {
     }
 
     public Optional<ExchangeRate> findByBaseAndTargetIds(Long baseCurrencyId, Long targetCurrencyId) {
-        try (var connection = ConnectionManager.open()) {
+        // try (var connection = ConnectionManager.open()) {
+        try (var connection = DataSource.getConnection()) {
             var preparedStatement = connection.prepareStatement(FIND_BY_BASE_AND_TARGET_IDS);
             preparedStatement.setLong(1, baseCurrencyId);
             preparedStatement.setLong(2, targetCurrencyId);
@@ -81,7 +82,8 @@ public class ExchangeRateDAO {
     }
 
     public ExchangeRate save(ExchangeRate exchangeRate) {
-        try (var connection = ConnectionManager.open()) {
+        // try (var connection = ConnectionManager.open()) {
+        try (var connection = DataSource.getConnection()) {
             var preparedStatement = connection.prepareStatement(SAVE_SQL, Statement.RETURN_GENERATED_KEYS);
             preparedStatement.setLong(1, exchangeRate.getBaseCurrencyId());
             preparedStatement.setLong(2, exchangeRate.getTargetCurrencyId());
@@ -105,7 +107,8 @@ public class ExchangeRateDAO {
     }
 
     public void update(ExchangeRate exchangeRate) {
-        try (var connection = ConnectionManager.open()) {
+        // try (var connection = ConnectionManager.open()) {
+        try (var connection = DataSource.getConnection()) {
             var preparedStatement = connection.prepareStatement(UPDATE_SQL);
             preparedStatement.setLong(1, exchangeRate.getBaseCurrencyId());
             preparedStatement.setLong(2, exchangeRate.getTargetCurrencyId());
