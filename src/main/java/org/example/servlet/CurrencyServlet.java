@@ -5,6 +5,7 @@ import exception.CodeAlreadyExistException;
 import exception.CurrencyNotFoundException;
 import exception.DatabaseException;
 import exception.WrongInputException;
+import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -17,7 +18,13 @@ import java.io.IOException;
 @WebServlet({"/currencies", "/currency/*"})
 public class CurrencyServlet extends BaseServlet {
 
-    private final CurrencyService currencyService = CurrencyService.getInstance();
+    private CurrencyService currencyService;
+
+    @Override
+    public void init(ServletConfig config) throws ServletException {
+        super.init(config);
+        this.currencyService = (CurrencyService) config.getServletContext().getAttribute("currencyService");
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {

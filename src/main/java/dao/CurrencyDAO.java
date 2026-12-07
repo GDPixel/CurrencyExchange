@@ -10,8 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
+
 public class CurrencyDAO {
-    private static final CurrencyDAO INSTANCE = new CurrencyDAO();
 
     private static final String SAVE_SQL = """
             INSERT INTO currencies (code, full_name, sign)
@@ -45,15 +45,7 @@ public class CurrencyDAO {
     private static final int SQLITE_CONSTRAINT_UNIQUE = 2067;
     private static final String UNIQUE_CONSTRAINT_MESSAGE = "UNIQUE";
 
-    private CurrencyDAO() {
-    }
-
-    public static CurrencyDAO getInstance() {
-        return INSTANCE;
-    }
-
     public Currency save(Currency currency) {
-       // try (var connection = ConnectionManager.open()) {
         try (var connection = DataSource.getConnection()) {
             var preparedStatement = connection.prepareStatement(SAVE_SQL, Statement.RETURN_GENERATED_KEYS);
             preparedStatement.setString(1, currency.getCode());
@@ -78,7 +70,6 @@ public class CurrencyDAO {
     }
 
     public Optional<Currency> findByCode(String code) {
-        // try (var connection = ConnectionManager.open()) {
         try (var connection = DataSource.getConnection()) {
             var preparedStatement = connection.prepareStatement(FIND_BY_CODE_SQL);
             preparedStatement.setString(1, code);
@@ -97,7 +88,6 @@ public class CurrencyDAO {
 
     public List<Currency> findAll() {
         List<Currency> currencies = new ArrayList<>();
-        // try (var connection = ConnectionManager.open()) {
         try (var connection = DataSource.getConnection()) {
             var preparedStatement = connection.prepareStatement(FIND_ALL_SQL);
             var resultSet = preparedStatement.executeQuery();
@@ -112,7 +102,6 @@ public class CurrencyDAO {
     }
 
     public Optional<Currency> findById(Long id) {
-        // try (var connection = ConnectionManager.open()) {
         try (var connection = DataSource.getConnection()) {
             var preparedStatement = connection.prepareStatement(FIND_BY_ID_SQL);
             preparedStatement.setLong(1, id);

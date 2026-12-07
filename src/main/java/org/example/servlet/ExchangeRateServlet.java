@@ -4,6 +4,7 @@ import dto.CurrencyCodePair;
 import dto.ExchangeDTO;
 import dto.ExchangeRateDTO;
 import exception.*;
+import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,8 +20,15 @@ import java.util.List;
 
 @WebServlet({"/exchangeRates", "/exchangeRate/*", "/exchange"})
 public class ExchangeRateServlet extends BaseServlet {
-    private final ExchangeService exchangeService = ExchangeService.getInstance();
-    private final ExchangeRateService exchangeRateService = ExchangeRateService.getInstance();
+    private ExchangeService exchangeService;
+    private ExchangeRateService exchangeRateService;
+
+    @Override
+    public void init(ServletConfig config) throws ServletException {
+        super.init(config);
+        this.exchangeService = (ExchangeService) config.getServletContext().getAttribute("exchangeService");
+        this.exchangeRateService = (ExchangeRateService) config.getServletContext().getAttribute("exchangeRateService");
+    }
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {

@@ -4,6 +4,7 @@ import dao.CurrencyDAO;
 import dao.ExchangeRateDAO;
 import dto.ExchangeDTO;
 import exception.ExchangeException;
+import lombok.RequiredArgsConstructor;
 import model.Currency;
 import model.ExchangeRate;
 
@@ -11,19 +12,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Optional;
 
-
+@RequiredArgsConstructor
 public class ExchangeService {
     private static final int RATE_SCALE = 6;
     private static final int AMOUNT_SCALE = 2;
     private static final String PIVOT_CURRENCY_CODE = "USD";
 
-    private static final ExchangeService INSTANCE = new ExchangeService();
-
-    private final ExchangeRateDAO exchangeRateDAO = ExchangeRateDAO.getInstance();
-    private final CurrencyDAO currencyDAO = CurrencyDAO.getInstance();
-
-    private ExchangeService() {
-    }
+    private final ExchangeRateDAO exchangeRateDAO;
+    private final CurrencyDAO currencyDAO;
 
     public ExchangeDTO exchange(String fromCurrencyCode, String toCurrencyCode, BigDecimal amount) {
         Currency from = currencyDAO.findByCode(fromCurrencyCode)
@@ -64,9 +60,5 @@ public class ExchangeService {
 
     private BigDecimal calculateCrossRate(BigDecimal baseRate, BigDecimal targetRate) {
         return targetRate.divide(baseRate, RATE_SCALE, RoundingMode.HALF_EVEN);
-    }
-
-    public static ExchangeService getInstance() {
-        return INSTANCE;
     }
 }

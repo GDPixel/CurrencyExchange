@@ -2,6 +2,8 @@ package org.example.servlet;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import exception.WrongInputException;
+import jakarta.servlet.ServletConfig;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -10,7 +12,13 @@ import java.io.IOException;
 import java.util.Map;
 
 public abstract class BaseServlet extends HttpServlet {
-    private final ObjectMapper mapper = new ObjectMapper();
+    private ObjectMapper mapper;
+
+    @Override
+    public void init(ServletConfig config) throws ServletException {
+        super.init(config);
+        this.mapper = (ObjectMapper) config.getServletContext().getAttribute("objectMapper");
+    }
 
     protected void sendError(HttpServletResponse resp, int statusCode, String message) throws IOException {
         resp.setStatus(statusCode);

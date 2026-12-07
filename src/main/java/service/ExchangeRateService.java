@@ -5,6 +5,7 @@ import dao.ExchangeRateDAO;
 import dto.ExchangeRateDTO;
 import exception.CurrencyNotFoundException;
 import exception.ExchangeRateNotFoundException;
+import lombok.RequiredArgsConstructor;
 import model.Currency;
 import model.ExchangeRate;
 
@@ -12,13 +13,10 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
+@RequiredArgsConstructor
 public class ExchangeRateService {
-    private static final ExchangeRateService INSTANCE = new ExchangeRateService();
-    private final CurrencyDAO currencyDAO = CurrencyDAO.getInstance();
-    private final ExchangeRateDAO exchangeRateDAO = ExchangeRateDAO.getInstance();
-
-    private ExchangeRateService() {
-    }
+    private final CurrencyDAO currencyDAO;
+    private final ExchangeRateDAO exchangeRateDAO;
 
     public List<ExchangeRateDTO> getAll() {
         List<ExchangeRate> exchangeRates = exchangeRateDAO.findAll();
@@ -102,9 +100,5 @@ public class ExchangeRateService {
         } else {
             throw new ExchangeRateNotFoundException("Валютная пара отсутствует в базе данных");
         }
-    }
-
-    public static ExchangeRateService getInstance() {
-        return INSTANCE;
     }
 }

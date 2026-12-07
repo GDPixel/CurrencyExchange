@@ -1,8 +1,15 @@
 package listener;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import dao.CurrencyDAO;
+import dao.ExchangeRateDAO;
+import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
 import jakarta.servlet.annotation.WebListener;
+import service.CurrencyService;
+import service.ExchangeRateService;
+import service.ExchangeService;
 import util.DataSource;
 
 import java.sql.DriverManager;
@@ -10,6 +17,28 @@ import java.sql.SQLException;
 
 @WebListener
 public class AppListener implements ServletContextListener {
+
+    @Override
+    public void contextInitialized(ServletContextEvent sce) {
+        ServletContext servletContext = sce.getServletContext();
+
+        ObjectMapper objectMapper = new ObjectMapper();
+
+        CurrencyDAO currencyDAO = new CurrencyDAO();
+        ExchangeRateDAO exchangeRateDAO = new ExchangeRateDAO();
+
+        CurrencyService currencyService = new CurrencyService(currencyDAO);
+        ExchangeService exchangeService = new ExchangeService(exchangeRateDAO, currencyDAO);
+        ExchangeRateService exchangeRateService = new ExchangeRateService(currencyDAO, exchangeRateDAO);
+
+
+        servletContext.setAttribute("objectMapper", objectMapper);
+        servletContext.setAttribute("currencyDAO", currencyDAO);
+        servletContext.setAttribute("exchangeRateDAO", exchangeRateDAO);
+        servletContext.setAttribute("currencyService", currencyService);
+        servletContext.setAttribute("exchangeService", exchangeService);
+        servletContext.setAttribute("exchangeRateService", exchangeRateService);
+    }
 
     @Override
     public void contextDestroyed(ServletContextEvent sce) {

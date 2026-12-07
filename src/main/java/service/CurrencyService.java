@@ -3,17 +3,15 @@ package service;
 import dao.CurrencyDAO;
 import dto.CurrencyDTO;
 import exception.CurrencyNotFoundException;
+import lombok.RequiredArgsConstructor;
 import model.Currency;
 
 import java.util.ArrayList;
 import java.util.List;
 
+@RequiredArgsConstructor
 public class CurrencyService {
-    private static final CurrencyService INSTANCE = new CurrencyService();
-    private static final CurrencyDAO currencyDAO = CurrencyDAO.getInstance();
-
-    private CurrencyService() {
-    }
+    private final CurrencyDAO currencyDAO;
 
     public List<CurrencyDTO> getAll() {
         var currencies = currencyDAO.findAll();
@@ -53,9 +51,5 @@ public class CurrencyService {
                 currency.getCode(),
                 currency.getFullName(),
                 currency.getSign());
-    }
-
-    public static CurrencyService getInstance() {
-        return INSTANCE;
     }
 }
