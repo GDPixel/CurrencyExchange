@@ -3,6 +3,9 @@ package listener;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dao.CurrencyDAO;
 import dao.ExchangeRateDAO;
+import filter.CharsetAndContentFilter;
+import filter.ExceptionHandlingFilter;
+import jakarta.servlet.FilterRegistration;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
 import jakarta.servlet.ServletContextListener;
@@ -20,6 +23,7 @@ public class AppListener implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent sce) {
+
         ServletContext servletContext = sce.getServletContext();
 
         ObjectMapper objectMapper = new ObjectMapper();
@@ -38,6 +42,13 @@ public class AppListener implements ServletContextListener {
         servletContext.setAttribute("currencyService", currencyService);
         servletContext.setAttribute("exchangeService", exchangeService);
         servletContext.setAttribute("exchangeRateService", exchangeRateService);
+
+
+        FilterRegistration.Dynamic encodingFilter = servletContext.addFilter("CharsetAndContentFilter", new CharsetAndContentFilter());
+        encodingFilter.addMappingForUrlPatterns(null, false, "/*");
+
+        FilterRegistration.Dynamic exceptionFilter = servletContext.addFilter("ExceptionHandlingFilter", new ExceptionHandlingFilter(objectMapper));
+        exceptionFilter.addMappingForUrlPatterns(null, false, "/*");
     }
 
     @Override

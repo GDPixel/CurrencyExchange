@@ -3,7 +3,7 @@ package org.example.servlet;
 import dto.CurrencyCodePair;
 import dto.ExchangeDTO;
 import dto.ExchangeRateDTO;
-import exception.*;
+import exception.WrongInputException;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -33,91 +33,62 @@ public class ExchangeRateServlet extends BaseServlet {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String servletPath = req.getServletPath();
-        try {
-            if (servletPath.equals("/exchangeRates")) {
-                List<ExchangeRateDTO> exchangeRateDTOs = exchangeRateService.getAll();
-                sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTOs);
+        if (servletPath.equals("/exchangeRates")) {
+            List<ExchangeRateDTO> exchangeRateDTOs = exchangeRateService.getAll();
+            sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTOs);
 
-            } else if (servletPath.equals("/exchangeRate")) {
-                String rawPair = extractPathParameter(req);
+        } else if (servletPath.equals("/exchangeRate")) {
+            String rawPair = extractPathParameter(req);
 
-                CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
+            CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
 
-                ExchangeRateDTO exchangeRateDTO = exchangeRateService.getByCodePair(pair.baseCode(), pair.targetCode());
-                sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTO);
+            ExchangeRateDTO exchangeRateDTO = exchangeRateService.getByCodePair(pair.baseCode(), pair.targetCode());
+            sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTO);
 
-            } else if (servletPath.equals("/exchange")) {
-                String baseCurrencyCode = getRequiredParameter(req, "from");
-                String targetCurrencyCode = getRequiredParameter(req, "to");
-                String rawAmount = getRequiredParameter(req, "amount");
+        } else if (servletPath.equals("/exchange")) {
+            String baseCurrencyCode = getRequiredParameter(req, "from");
+            String targetCurrencyCode = getRequiredParameter(req, "to");
+            String rawAmount = getRequiredParameter(req, "amount");
 
-                ValidationUtil.validateCurrencyCode(baseCurrencyCode);
-                ValidationUtil.validateCurrencyCode(targetCurrencyCode);
-                BigDecimal amount = ValidationUtil.parseAndValidateAmount(rawAmount);
+            ValidationUtil.validateCurrencyCode(baseCurrencyCode);
+            ValidationUtil.validateCurrencyCode(targetCurrencyCode);
+            BigDecimal amount = ValidationUtil.parseAndValidateAmount(rawAmount);
 
-                ExchangeDTO exchangeDTO = exchangeService.exchange(baseCurrencyCode, targetCurrencyCode, amount);
-                sendJson(resp, HttpServletResponse.SC_OK, exchangeDTO);
-            }
-        } catch (WrongInputException e) {
-            sendError(resp, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
-        } catch (ExchangeException e) {
-            sendError(resp, HttpServletResponse.SC_NOT_FOUND, e.getMessage());
-        } catch (ExchangeRateNotFoundException e) {
-            sendError(resp, HttpServletResponse.SC_NOT_FOUND, e.getMessage());
-        } catch (DatabaseException e) {
-            sendError(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            ExchangeDTO exchangeDTO = exchangeService.exchange(baseCurrencyCode, targetCurrencyCode, amount);
+            sendJson(resp, HttpServletResponse.SC_OK, exchangeDTO);
         }
     }
 
     @Override
     protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String servletPath = req.getServletPath();
-        try {
-            if (servletPath.equals("/exchangeRates")) {
-                String baseCurrencyCode = getRequiredParameter(req, "baseCurrencyCode");
-                String targetCurrencyCode = getRequiredParameter(req, "targetCurrencyCode");
-                String rawRate = getRequiredParameter(req, "rate");
+        if (servletPath.equals("/exchangeRates")) {
+            String baseCurrencyCode = getRequiredParameter(req, "baseCurrencyCode");
+            String targetCurrencyCode = getRequiredParameter(req, "targetCurrencyCode");
+            String rawRate = getRequiredParameter(req, "rate");
 
-                ValidationUtil.validateCurrencyCode(baseCurrencyCode);
-                ValidationUtil.validateCurrencyCode(targetCurrencyCode);
-                BigDecimal rate = ValidationUtil.parseAndValidateRate(rawRate);
+            ValidationUtil.validateCurrencyCode(baseCurrencyCode);
+            ValidationUtil.validateCurrencyCode(targetCurrencyCode);
+            BigDecimal rate = ValidationUtil.parseAndValidateRate(rawRate);
 
-                ExchangeRateDTO exchangeRateDTO = exchangeRateService.create(baseCurrencyCode, targetCurrencyCode, rate);
-                sendJson(resp, HttpServletResponse.SC_CREATED, exchangeRateDTO);
-            }
-        } catch (WrongInputException e) {
-            sendError(resp, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
-        } catch (CurrencyNotFoundException e) {
-            sendError(resp, HttpServletResponse.SC_NOT_FOUND, e.getMessage());
-        } catch (ExchangeRateAlreadyExistException e) {
-            sendError(resp, HttpServletResponse.SC_CONFLICT, e.getMessage());
-        } catch (DatabaseException e) {
-            sendError(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            ExchangeRateDTO exchangeRateDTO = exchangeRateService.create(baseCurrencyCode, targetCurrencyCode, rate);
+            sendJson(resp, HttpServletResponse.SC_CREATED, exchangeRateDTO);
         }
     }
 
     @Override
     protected void doPatch(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         String servletPath = req.getServletPath();
-        try {
-            if (servletPath.equals("/exchangeRate")) {
-                String rawPair = extractPathParameter(req);
-                String rawRate = extractRateFromBody(req);
+        if (servletPath.equals("/exchangeRate")) {
+            String rawPair = extractPathParameter(req);
+            String rawRate = extractRateFromBody(req);
 
-                CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
-                BigDecimal rate = ValidationUtil.parseAndValidateRate(rawRate);
+            CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
+            BigDecimal rate = ValidationUtil.parseAndValidateRate(rawRate);
 
-                var exchangeRateDTO = exchangeRateService.updateRate(pair.baseCode(), pair.targetCode(), rate);
-                sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTO);
-            }
-        } catch (WrongInputException e) {
-            sendError(resp, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
-        } catch (ExchangeRateNotFoundException e) {
-            sendError(resp, HttpServletResponse.SC_NOT_FOUND, e.getMessage());
-        } catch (DatabaseException e) {
-            sendError(resp, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
+            var exchangeRateDTO = exchangeRateService.updateRate(pair.baseCode(), pair.targetCode(), rate);
+            sendJson(resp, HttpServletResponse.SC_OK, exchangeRateDTO);
         }
-
     }
 
     private String extractRateFromBody(HttpServletRequest req) throws IOException {

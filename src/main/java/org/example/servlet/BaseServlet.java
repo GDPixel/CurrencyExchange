@@ -20,11 +20,6 @@ public abstract class BaseServlet extends HttpServlet {
         this.mapper = (ObjectMapper) config.getServletContext().getAttribute("objectMapper");
     }
 
-    protected void sendError(HttpServletResponse resp, int statusCode, String message) throws IOException {
-        resp.setStatus(statusCode);
-        mapper.writeValue(resp.getWriter(), Map.of("message", message));
-    }
-
     protected void sendJson(HttpServletResponse resp, int statusCode, Object data) throws IOException {
         resp.setStatus(statusCode);
         mapper.writeValue(resp.getWriter(), data);
