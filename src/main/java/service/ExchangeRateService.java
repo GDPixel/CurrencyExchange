@@ -2,6 +2,7 @@ package service;
 
 import dao.CurrencyDAO;
 import dao.ExchangeRateDAO;
+import dto.CurrencyDTO;
 import dto.ExchangeRateDTO;
 import exception.CurrencyNotFoundException;
 import exception.ExchangeRateNotFoundException;
@@ -27,8 +28,8 @@ public class ExchangeRateService {
             var maybeTargetCurrency = currencyDAO.findById(exchangeRate.getTargetCurrencyId());
             if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
                 ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
-                        maybeBaseCurrency.get(),
-                        maybeTargetCurrency.get(),
+                        CurrencyDTO.from(maybeBaseCurrency.get()),
+                        CurrencyDTO.from(maybeTargetCurrency.get()),
                         exchangeRate.getRate());
                 exchangeRateDTOs.add(exchangeRateDTO);
             }
@@ -46,8 +47,8 @@ public class ExchangeRateService {
             if (maybeExchangeRate.isPresent()) {
                 ExchangeRate exchangeRate = maybeExchangeRate.get();
                 return new ExchangeRateDTO(exchangeRate.getId(),
-                        baseCurrency,
-                        targetCurrency,
+                        CurrencyDTO.from(baseCurrency),
+                        CurrencyDTO.from(targetCurrency),
                         exchangeRate.getRate());
             } else {
                 throw new ExchangeRateNotFoundException("Обменный курс для пары не найден");
@@ -71,8 +72,8 @@ public class ExchangeRateService {
 
             exchangeRate = exchangeRateDAO.save(exchangeRate);
             return new ExchangeRateDTO(exchangeRate.getId(),
-                    baseCurrency,
-                    targetCurrency,
+                    CurrencyDTO.from(baseCurrency),
+                    CurrencyDTO.from(targetCurrency),
                     exchangeRate.getRate());
         } else {
             throw new CurrencyNotFoundException("Одна (или обе) валюты из валютной пары не существует в БД");
@@ -91,8 +92,8 @@ public class ExchangeRateService {
                 exchangeRate.setRate(rate);
                 exchangeRateDAO.update(exchangeRate);
                 return new ExchangeRateDTO(exchangeRate.getId(),
-                        baseCurrency,
-                        targetCurrency,
+                        CurrencyDTO.from(baseCurrency),
+                        CurrencyDTO.from(targetCurrency),
                         exchangeRate.getRate());
             } else {
                 throw new ExchangeRateNotFoundException("Валютная пара отсутствует в базе данных");

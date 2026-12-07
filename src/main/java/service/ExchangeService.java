@@ -2,6 +2,7 @@ package service;
 
 import dao.CurrencyDAO;
 import dao.ExchangeRateDAO;
+import dto.CurrencyDTO;
 import dto.ExchangeDTO;
 import exception.ExchangeException;
 import lombok.RequiredArgsConstructor;
@@ -32,7 +33,7 @@ public class ExchangeService {
 
         BigDecimal convertedAmount = amount.multiply(rate).setScale(AMOUNT_SCALE, RoundingMode.HALF_EVEN);
 
-        return new ExchangeDTO(from, to, rate, amount, convertedAmount);
+        return new ExchangeDTO(CurrencyDTO.from(from), CurrencyDTO.from(to), rate, amount, convertedAmount);
     }
 
     private Optional<BigDecimal> findRate(Currency from, Currency to) {

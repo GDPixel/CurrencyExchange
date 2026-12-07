@@ -4,7 +4,7 @@ import model.Currency;
 
 import java.math.BigDecimal;
 
-public record ExchangeDTO(Currency targetCurrency, Currency baseCurrency, BigDecimal rate, BigDecimal amount,
+public record ExchangeDTO(CurrencyDTO targetCurrency, CurrencyDTO baseCurrency, BigDecimal rate, BigDecimal amount,
                           BigDecimal convertedAmount) {
 
     @Override
