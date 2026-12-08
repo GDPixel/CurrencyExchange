@@ -49,6 +49,10 @@ public class ExchangeRateDAO {
             WHERE base_id = ? AND target_id = ?
             """;
 
+    private static final String FIND_BY_CODE_PAIR = BASE_SELECT_SQL + """
+            WHERE base_code = ? AND target_code = ?
+            """;
+
     //TODO: дублирование нужно куда-то вынести константы из ДАО
     private static final int SQLITE_CONSTRAINT_UNIQUE = 2067;
     private static final String UNIQUE_CONSTRAINT_MESSAGE = "UNIQUE";
@@ -73,6 +77,24 @@ public class ExchangeRateDAO {
             var preparedStatement = connection.prepareStatement(FIND_BY_BASE_AND_TARGET_IDS);
             preparedStatement.setLong(1, baseCurrencyId);
             preparedStatement.setLong(2, targetCurrencyId);
+            var resultSet = preparedStatement.executeQuery();
+
+            if (resultSet.next()) {
+                return Optional.of(builtExchangeRate(resultSet));
+            } else {
+                return Optional.empty();
+            }
+
+        } catch (SQLException e) {
+            throw new DatabaseException();
+        }
+    }
+
+    public Optional<ExchangeRate> findByCodePair(String baseCurrencyCode, String targetCurrencyCode) {
+        try (var connection = DataSource.getConnection()) {
+            var preparedStatement = connection.prepareStatement(FIND_BY_CODE_PAIR);
+            preparedStatement.setString(1, baseCurrencyCode);
+            preparedStatement.setString(2, targetCurrencyCode);
             var resultSet = preparedStatement.executeQuery();
 
             if (resultSet.next()) {

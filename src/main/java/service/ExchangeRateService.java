@@ -2,7 +2,6 @@ package service;
 
 import dao.CurrencyDAO;
 import dao.ExchangeRateDAO;
-import dto.CurrencyDTO;
 import dto.ExchangeRateDTO;
 import exception.CurrencyNotFoundException;
 import exception.ExchangeRateNotFoundException;
@@ -11,7 +10,6 @@ import model.Currency;
 import model.ExchangeRate;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 
 @RequiredArgsConstructor
@@ -20,82 +18,39 @@ public class ExchangeRateService {
     private final ExchangeRateDAO exchangeRateDAO;
 
     public List<ExchangeRateDTO> getAll() {
-        List<ExchangeRate> exchangeRates = exchangeRateDAO.findAll();
-        List<ExchangeRateDTO> exchangeRateDTOs = new ArrayList<>();
-
-        for (ExchangeRate exchangeRate : exchangeRates) {
-            ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
-                    CurrencyDTO.from(exchangeRate.getBaseCurrency()),
-                    CurrencyDTO.from(exchangeRate.getTargetCurrency()),
-                    exchangeRate.getRate());
-            exchangeRateDTOs.add(exchangeRateDTO);
-        }
-        return exchangeRateDTOs;
+        return exchangeRateDAO.findAll().stream()
+                .map(ExchangeRateDTO::from)
+                .toList();
     }
 
     public ExchangeRateDTO getByCodePair(String baseCurrencyCode, String targetCurrencyCode) {
-        var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
-        var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
-        if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
-            Currency baseCurrency = maybeBaseCurrency.get();
-            Currency targetCurrency = maybeTargetCurrency.get();
-            var maybeExchangeRate = exchangeRateDAO.findByBaseAndTargetIds(baseCurrency.getId(), targetCurrency.getId());
-            if (maybeExchangeRate.isPresent()) {
-                ExchangeRate exchangeRate = maybeExchangeRate.get();
-                return new ExchangeRateDTO(exchangeRate.getId(),
-                        CurrencyDTO.from(baseCurrency),
-                        CurrencyDTO.from(targetCurrency),
-                        exchangeRate.getRate());
-            } else {
-                throw new ExchangeRateNotFoundException("Обменный курс для пары не найден");
-            }
-        } else {
-            throw new ExchangeRateNotFoundException("Обменный курс для пары не найден");
-        }
+        return exchangeRateDAO.findByCodePair(baseCurrencyCode, targetCurrencyCode)
+                .map(ExchangeRateDTO::from)
+                .orElseThrow(() -> new ExchangeRateNotFoundException("Обменный курс для пары не найден"));
     }
 
     public ExchangeRateDTO create(String baseCurrencyCode, String targetCurrencyCode, BigDecimal rate) {
-        var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
-        var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
-        if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
-            Currency baseCurrency = maybeBaseCurrency.get();
-            Currency targetCurrency = maybeTargetCurrency.get();
+        Currency baseCurrency = currencyDAO.findByCode(baseCurrencyCode)
+                .orElseThrow(() -> new CurrencyNotFoundException(baseCurrencyCode + " валюта из валютной пары не существует в БД"));
+        Currency targetCurrency = currencyDAO.findByCode(targetCurrencyCode)
+                .orElseThrow(() -> new CurrencyNotFoundException(targetCurrencyCode + " валюта из валютной пары не существует в БД"));
 
-            ExchangeRate exchangeRate = new ExchangeRate();
-            exchangeRate.setBaseCurrency(baseCurrency);
-            exchangeRate.setTargetCurrency(targetCurrency);
-            exchangeRate.setRate(rate);
+        ExchangeRate exchangeRate = new ExchangeRate();
+        exchangeRate.setBaseCurrency(baseCurrency);
+        exchangeRate.setTargetCurrency(targetCurrency);
+        exchangeRate.setRate(rate);
 
-            exchangeRate = exchangeRateDAO.save(exchangeRate);
-            return new ExchangeRateDTO(exchangeRate.getId(),
-                    CurrencyDTO.from(baseCurrency),
-                    CurrencyDTO.from(targetCurrency),
-                    exchangeRate.getRate());
-        } else {
-            throw new CurrencyNotFoundException("Одна (или обе) валюты из валютной пары не существует в БД");
-        }
+        exchangeRate = exchangeRateDAO.save(exchangeRate);
+        return ExchangeRateDTO.from(exchangeRate);
     }
 
     public ExchangeRateDTO updateRate(String baseCurrencyCode, String targetCurrencyCode, BigDecimal rate) {
-        var maybeBaseCurrency = currencyDAO.findByCode(baseCurrencyCode);
-        var maybeTargetCurrency = currencyDAO.findByCode(targetCurrencyCode);
-        if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
-            Currency baseCurrency = maybeBaseCurrency.get();
-            Currency targetCurrency = maybeTargetCurrency.get();
-            var maybeExchangeRate = exchangeRateDAO.findByBaseAndTargetIds(baseCurrency.getId(), targetCurrency.getId());
-            if (maybeExchangeRate.isPresent()) {
-                ExchangeRate exchangeRate = maybeExchangeRate.get();
-                exchangeRate.setRate(rate);
-                exchangeRateDAO.update(exchangeRate);
-                return new ExchangeRateDTO(exchangeRate.getId(),
-                        CurrencyDTO.from(baseCurrency),
-                        CurrencyDTO.from(targetCurrency),
-                        exchangeRate.getRate());
-            } else {
-                throw new ExchangeRateNotFoundException("Валютная пара отсутствует в базе данных");
-            }
-        } else {
-            throw new ExchangeRateNotFoundException("Валютная пара отсутствует в базе данных");
-        }
+        ExchangeRate exchangeRate = exchangeRateDAO.findByCodePair(baseCurrencyCode,targetCurrencyCode)
+                        .orElseThrow(()-> new ExchangeRateNotFoundException("Валютная пара отсутствует в базе данных"));
+
+        exchangeRate.setRate(rate);
+        exchangeRateDAO.update(exchangeRate);
+
+        return ExchangeRateDTO.from(exchangeRate);
     }
 }
