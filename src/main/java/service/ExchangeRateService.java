@@ -24,15 +24,11 @@ public class ExchangeRateService {
         List<ExchangeRateDTO> exchangeRateDTOs = new ArrayList<>();
 
         for (ExchangeRate exchangeRate : exchangeRates) {
-            var maybeBaseCurrency = currencyDAO.findById(exchangeRate.getBaseCurrencyId());
-            var maybeTargetCurrency = currencyDAO.findById(exchangeRate.getTargetCurrencyId());
-            if (maybeBaseCurrency.isPresent() && maybeTargetCurrency.isPresent()) {
-                ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
-                        CurrencyDTO.from(maybeBaseCurrency.get()),
-                        CurrencyDTO.from(maybeTargetCurrency.get()),
-                        exchangeRate.getRate());
-                exchangeRateDTOs.add(exchangeRateDTO);
-            }
+            ExchangeRateDTO exchangeRateDTO = new ExchangeRateDTO(exchangeRate.getId(),
+                    CurrencyDTO.from(exchangeRate.getBaseCurrency()),
+                    CurrencyDTO.from(exchangeRate.getTargetCurrency()),
+                    exchangeRate.getRate());
+            exchangeRateDTOs.add(exchangeRateDTO);
         }
         return exchangeRateDTOs;
     }
@@ -66,8 +62,8 @@ public class ExchangeRateService {
             Currency targetCurrency = maybeTargetCurrency.get();
 
             ExchangeRate exchangeRate = new ExchangeRate();
-            exchangeRate.setBaseCurrencyId(baseCurrency.getId());
-            exchangeRate.setTargetCurrencyId(targetCurrency.getId());
+            exchangeRate.setBaseCurrency(baseCurrency);
+            exchangeRate.setTargetCurrency(targetCurrency);
             exchangeRate.setRate(rate);
 
             exchangeRate = exchangeRateDAO.save(exchangeRate);

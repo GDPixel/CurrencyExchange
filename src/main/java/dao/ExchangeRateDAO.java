@@ -2,6 +2,7 @@ package dao;
 
 import exception.DatabaseException;
 import exception.ExchangeRateAlreadyExistException;
+import model.Currency;
 import model.ExchangeRate;
 import util.DataSource;
 
@@ -25,13 +26,27 @@ public class ExchangeRateDAO {
             WHERE id = ?
             """;
 
-    private static final String FIND_ALL_SQL = """
-            SELECT * FROM exchange_rates;
+    private static final String BASE_SELECT_SQL = """
+            SELECT
+                er.id AS er_id,
+                er.rate AS er_rate,
+                bc.id AS base_id,
+                bc.code AS base_code,
+                bc.full_name AS base_name,
+                bc.sign AS base_sign,
+                tc.id AS target_id,
+                tc.code AS target_code,
+                tc.full_name AS target_name,
+                tc.sign AS target_sign
+            FROM exchange_rates er
+            JOIN currencies bc ON er.base_currency_id = bc.id
+            JOIN currencies tc ON er.target_currency_id = tc.id
             """;
 
-    private static final String FIND_BY_BASE_AND_TARGET_IDS = """
-            SELECT * FROM exchange_rates
-            WHERE base_currency_id = ? AND target_currency_id = ?
+    private static final String FIND_ALL_SQL = BASE_SELECT_SQL;
+
+    private static final String FIND_BY_BASE_AND_TARGET_IDS = BASE_SELECT_SQL + """
+            WHERE base_id = ? AND target_id = ?
             """;
 
     //TODO: дублирование нужно куда-то вынести константы из ДАО
@@ -74,8 +89,8 @@ public class ExchangeRateDAO {
     public ExchangeRate save(ExchangeRate exchangeRate) {
         try (var connection = DataSource.getConnection()) {
             var preparedStatement = connection.prepareStatement(SAVE_SQL, Statement.RETURN_GENERATED_KEYS);
-            preparedStatement.setLong(1, exchangeRate.getBaseCurrencyId());
-            preparedStatement.setLong(2, exchangeRate.getTargetCurrencyId());
+            preparedStatement.setLong(1, exchangeRate.getBaseCurrency().getId());
+            preparedStatement.setLong(2, exchangeRate.getTargetCurrency().getId());
             preparedStatement.setBigDecimal(3, exchangeRate.getRate());
             preparedStatement.executeUpdate();
 
@@ -98,8 +113,8 @@ public class ExchangeRateDAO {
     public void update(ExchangeRate exchangeRate) {
         try (var connection = DataSource.getConnection()) {
             var preparedStatement = connection.prepareStatement(UPDATE_SQL);
-            preparedStatement.setLong(1, exchangeRate.getBaseCurrencyId());
-            preparedStatement.setLong(2, exchangeRate.getTargetCurrencyId());
+            preparedStatement.setLong(1, exchangeRate.getBaseCurrency().getId());
+            preparedStatement.setLong(2, exchangeRate.getTargetCurrency().getId());
             preparedStatement.setBigDecimal(3, exchangeRate.getRate());
             preparedStatement.setLong(4, exchangeRate.getId());
 
@@ -110,9 +125,25 @@ public class ExchangeRateDAO {
     }
 
     private ExchangeRate builtExchangeRate(ResultSet resultSet) throws SQLException {
-        return new ExchangeRate(resultSet.getLong("id"),
-                resultSet.getLong("base_currency_id"),
-                resultSet.getLong("target_currency_id"),
-                resultSet.getBigDecimal("rate"));
+        Currency baseCurrency = new Currency(
+                resultSet.getLong("base_id"),
+                resultSet.getString("base_code"),
+                resultSet.getString("base_name"),
+                resultSet.getString("base_sign")
+        );
+
+        Currency targetCurrency = new Currency(
+                resultSet.getLong("target_id"),
+                resultSet.getString("target_code"),
+                resultSet.getString("target_name"),
+                resultSet.getString("target_sign")
+        );
+
+        return new ExchangeRate(
+                resultSet.getLong("er_id"),
+                baseCurrency,
+                targetCurrency,
+                resultSet.getBigDecimal("er_rate")
+        );
     }
 }
