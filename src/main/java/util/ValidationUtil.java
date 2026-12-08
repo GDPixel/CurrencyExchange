@@ -48,14 +48,19 @@ public class ValidationUtil {
         String baseCode = rawPair.substring(0, CURRENCY_CODE_LENGTH);
         String targetCode = rawPair.substring(CURRENCY_CODE_LENGTH, CURRENCY_PAIR_LENGTH);
 
-        validateCurrencyCode(baseCode);
-        validateCurrencyCode(targetCode);
+        CurrencyCodePair pair = new CurrencyCodePair(baseCode, targetCode);
+        validateCurrencyCodePair(pair);
 
-        if (baseCode.equals(targetCode)) {
+        return pair;
+    }
+
+    public static void validateCurrencyCodePair(CurrencyCodePair pair) {
+        validateCurrencyCode(pair.baseCode());
+        validateCurrencyCode(pair.targetCode());
+
+        if (pair.baseCode().equals(pair.targetCode())) {
             throw new WrongInputException("валютные коды не должны быть одинаковыми");
         }
-
-        return new CurrencyCodePair(baseCode, targetCode);
     }
 
     public static BigDecimal parseAndValidateRate(String rawRate) {

@@ -50,11 +50,11 @@ public class ExchangeRateServlet extends BaseServlet {
             String targetCurrencyCode = getRequiredParameter(req, "to");
             String rawAmount = getRequiredParameter(req, "amount");
 
-            ValidationUtil.validateCurrencyCode(baseCurrencyCode);
-            ValidationUtil.validateCurrencyCode(targetCurrencyCode);
+            CurrencyCodePair pair = new CurrencyCodePair(baseCurrencyCode, targetCurrencyCode);
+            ValidationUtil.validateCurrencyCodePair(pair);
             BigDecimal amount = ValidationUtil.parseAndValidateAmount(rawAmount);
 
-            ExchangeDTO exchangeDTO = exchangeService.exchange(baseCurrencyCode, targetCurrencyCode, amount);
+            ExchangeDTO exchangeDTO = exchangeService.exchange(pair.baseCode(), pair.targetCode(), amount);
             sendJson(resp, HttpServletResponse.SC_OK, exchangeDTO);
         }
     }
@@ -67,11 +67,11 @@ public class ExchangeRateServlet extends BaseServlet {
             String targetCurrencyCode = getRequiredParameter(req, "targetCurrencyCode");
             String rawRate = getRequiredParameter(req, "rate");
 
-            ValidationUtil.validateCurrencyCode(baseCurrencyCode);
-            ValidationUtil.validateCurrencyCode(targetCurrencyCode);
+            CurrencyCodePair pair = new CurrencyCodePair(baseCurrencyCode, targetCurrencyCode);
+            ValidationUtil.validateCurrencyCodePair(pair);
             BigDecimal rate = ValidationUtil.parseAndValidateRate(rawRate);
 
-            ExchangeRateDTO exchangeRateDTO = exchangeRateService.create(baseCurrencyCode, targetCurrencyCode, rate);
+            ExchangeRateDTO exchangeRateDTO = exchangeRateService.create(pair.baseCode(), pair.targetCode(), rate);
             sendJson(resp, HttpServletResponse.SC_CREATED, exchangeRateDTO);
         }
     }
