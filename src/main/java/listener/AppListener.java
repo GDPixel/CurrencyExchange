@@ -15,14 +15,19 @@ import service.ExchangeRateService;
 import service.ExchangeService;
 import util.DataSource;
 
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Statement;
 
 @WebListener
 public class AppListener implements ServletContextListener {
 
     @Override
     public void contextInitialized(ServletContextEvent sce) {
+        initDatabase();
 
         ServletContext servletContext = sce.getServletContext();
 
@@ -66,5 +71,27 @@ public class AppListener implements ServletContextListener {
                         e.printStackTrace();
                     }
                 });
+    }
+
+    private void initDatabase() {
+        try (InputStream is = getClass().getClassLoader().getResourceAsStream("init.sql")) {
+            if (is == null) {
+                throw new RuntimeException("init.sql not found in resources");
+            }
+            String sqlScript = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+
+            try (Connection conn = DataSource.getConnection();
+                 Statement stmt = conn.createStatement()) {
+
+                for (String sql : sqlScript.split(";")) {
+                    if (!sql.isBlank()) {
+                        stmt.execute(sql.trim());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            throw new RuntimeException("Failed to initialize database", e);
+        }
     }
 }
