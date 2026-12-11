@@ -17,14 +17,6 @@ public class CurrencyDAO {
             INSERT INTO currencies (code, full_name, sign)
             VALUES (?, ?, ?)
             """;
-    private static final String FIND_BY_ID_SQL = """
-            SELECT id,
-                code,
-                full_name,
-                sign
-            FROM currencies
-            WHERE id = ?
-            """;
 
     private static final String FIND_BY_CODE_SQL = """
             SELECT id,
@@ -99,21 +91,6 @@ public class CurrencyDAO {
             throw new DatabaseException();
         }
         return currencies;
-    }
-
-    public Optional<Currency> findById(Long id) {
-        try (var connection = DataSource.getConnection()) {
-            var preparedStatement = connection.prepareStatement(FIND_BY_ID_SQL);
-            preparedStatement.setLong(1, id);
-            var resultSet = preparedStatement.executeQuery();
-            if (resultSet.next()) {
-                return Optional.of(builtCurrency(resultSet));
-            } else {
-                return Optional.empty();
-            }
-        } catch (SQLException e) {
-            throw new DatabaseException();
-        }
     }
 
     private Currency builtCurrency(ResultSet resultSet) throws SQLException {

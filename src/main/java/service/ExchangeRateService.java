@@ -35,11 +35,7 @@ public class ExchangeRateService {
         Currency targetCurrency = currencyDAO.findByCode(targetCurrencyCode)
                 .orElseThrow(() -> new CurrencyNotFoundException(targetCurrencyCode + " валюта из валютной пары не существует в БД"));
 
-        ExchangeRate exchangeRate = new ExchangeRate();
-        exchangeRate.setBaseCurrency(baseCurrency);
-        exchangeRate.setTargetCurrency(targetCurrency);
-        exchangeRate.setRate(rate);
-
+        ExchangeRate exchangeRate = new ExchangeRate(baseCurrency, targetCurrency, rate);
         exchangeRate = exchangeRateDAO.save(exchangeRate);
         return ExchangeRateDTO.from(exchangeRate);
     }

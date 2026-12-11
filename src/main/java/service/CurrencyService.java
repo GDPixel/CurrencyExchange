@@ -18,12 +18,7 @@ public class CurrencyService {
 
         List<CurrencyDTO> currencyDTOs = new ArrayList<>();
         for (var currency : currencies) {
-            CurrencyDTO currencyDTO = new CurrencyDTO(
-                    currency.getId(),
-                    currency.getCode(),
-                    currency.getFullName(),
-                    currency.getSign());
-            currencyDTOs.add(currencyDTO);
+            currencyDTOs.add(CurrencyDTO.from(currency));
         }
 
         return currencyDTOs;
@@ -33,23 +28,12 @@ public class CurrencyService {
         var currency = currencyDAO.findByCode(code)
                 .orElseThrow(() -> new CurrencyNotFoundException("Валюта " + code + " не найдена"));
 
-        return new CurrencyDTO(
-                currency.getId(),
-                currency.getCode(),
-                currency.getFullName(),
-                currency.getSign());
+        return CurrencyDTO.from(currency);
     }
 
     public CurrencyDTO create(String code, String name, String sign) {
-        Currency currency = new Currency();
-        currency.setFullName(name);
-        currency.setCode(code);
-        currency.setSign(sign);
+        Currency currency = new Currency(code, name, sign);
         currency = currencyDAO.save(currency);
-        return new CurrencyDTO(
-                currency.getId(),
-                currency.getCode(),
-                currency.getFullName(),
-                currency.getSign());
+        return CurrencyDTO.from(currency);
     }
 }
