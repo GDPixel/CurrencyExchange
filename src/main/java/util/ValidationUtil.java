@@ -76,17 +76,21 @@ public class ValidationUtil {
             throw new WrongInputException("параметр %s отсутствует".formatted(fieldName));
         }
 
+        BigDecimal value;
         try {
-            BigDecimal value = new BigDecimal(rawValue);
-            if (value.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new WrongInputException(fieldName + " должно быть больше нуля");
-            }
-            if (value.compareTo(maxValue) > 0) {
-                throw new WrongInputException(fieldName + " не должно превышать " + maxValue.toPlainString());
-            }
-            return value;
+            value = new BigDecimal(rawValue);
         } catch (NumberFormatException e) {
             throw new WrongInputException(fieldName + " должно быть корректным числом");
         }
+
+        if (value.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new WrongInputException(fieldName + " должно быть больше нуля");
+        }
+
+        if (value.compareTo(maxValue) > 0) {
+            throw new WrongInputException(fieldName + " не должно превышать " + maxValue.toPlainString());
+        }
+
+        return value;
     }
 }

@@ -4,19 +4,19 @@ import model.ExchangeRate;
 
 import java.math.BigDecimal;
 
-public record ExchangeRateDTO(Long id, CurrencyDTO baseCurrency, CurrencyDTO targetCurrency, BigDecimal rate) {
+public record ExchangeRateDto(Long id, CurrencyDto baseCurrency, CurrencyDto targetCurrency, BigDecimal rate) {
 
-    public static ExchangeRateDTO from(ExchangeRate exchangeRate) {
-        return new ExchangeRateDTO(
+    public static ExchangeRateDto from(ExchangeRate exchangeRate) {
+        return new ExchangeRateDto(
                 exchangeRate.getId(),
-                CurrencyDTO.from(exchangeRate.getBaseCurrency()),
-                CurrencyDTO.from(exchangeRate.getTargetCurrency()),
+                CurrencyDto.from(exchangeRate.getBaseCurrency()),
+                CurrencyDto.from(exchangeRate.getTargetCurrency()),
                 exchangeRate.getRate());
     }
 
     @Override
     public String toString() {
-        return "ExchangeRateDTO{" +
+        return "ExchangeRateDto{" +
                "id=" + id +
                ", baseCurrency=" + baseCurrency +
                ", targetCurrency=" + targetCurrency +

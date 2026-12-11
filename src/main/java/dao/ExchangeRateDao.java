@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public class ExchangeRateDAO {
+public class ExchangeRateDao {
 
     private static final String SAVE_SQL = """
             INSERT INTO exchange_rates (base_currency_id, target_currency_id, rate)

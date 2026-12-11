@@ -1,9 +1,9 @@
 package service;
 
-import dao.CurrencyDAO;
-import dao.ExchangeRateDAO;
-import dto.CurrencyDTO;
-import dto.ExchangeDTO;
+import dao.CurrencyDao;
+import dao.ExchangeRateDao;
+import dto.CurrencyDto;
+import dto.ExchangeDto;
 import exception.ExchangeException;
 import lombok.RequiredArgsConstructor;
 import model.Currency;
@@ -19,13 +19,13 @@ public class ExchangeService {
     private static final int AMOUNT_SCALE = 2;
     private static final String PIVOT_CURRENCY_CODE = "USD";
 
-    private final ExchangeRateDAO exchangeRateDAO;
-    private final CurrencyDAO currencyDAO;
+    private final ExchangeRateDao exchangeRateDao;
+    private final CurrencyDao currencyDao;
 
-    public ExchangeDTO exchange(String fromCurrencyCode, String toCurrencyCode, BigDecimal amount) {
-        Currency from = currencyDAO.findByCode(fromCurrencyCode)
+    public ExchangeDto exchange(String fromCurrencyCode, String toCurrencyCode, BigDecimal amount) {
+        Currency from = currencyDao.findByCode(fromCurrencyCode)
                 .orElseThrow(ExchangeException::new);
-        Currency to = currencyDAO.findByCode(toCurrencyCode)
+        Currency to = currencyDao.findByCode(toCurrencyCode)
                 .orElseThrow(ExchangeException::new);
 
         BigDecimal rate = findRate(from, to)
@@ -33,18 +33,18 @@ public class ExchangeService {
 
         BigDecimal convertedAmount = amount.multiply(rate).setScale(AMOUNT_SCALE, RoundingMode.HALF_EVEN);
 
-        return new ExchangeDTO(CurrencyDTO.from(from), CurrencyDTO.from(to), rate, amount, convertedAmount);
+        return new ExchangeDto(CurrencyDto.from(from), CurrencyDto.from(to), rate, amount, convertedAmount);
     }
 
     private Optional<BigDecimal> findRate(Currency from, Currency to) {
         return findDirectRate(from, to)
                 .or(() -> findReverseRate(from, to))
-                .or(() -> currencyDAO.findByCode(PIVOT_CURRENCY_CODE)
+                .or(() -> currencyDao.findByCode(PIVOT_CURRENCY_CODE)
                         .flatMap(pivot -> findCrossRate(from, to, pivot)));
     }
 
     private Optional<BigDecimal> findDirectRate(Currency from, Currency to) {
-        return exchangeRateDAO.findByBaseAndTargetIds(from.getId(), to.getId())
+        return exchangeRateDao.findByBaseAndTargetIds(from.getId(), to.getId())
                 .map(ExchangeRate::getRate);
     }
 

@@ -1,39 +1,34 @@
 package service;
 
-import dao.CurrencyDAO;
-import dto.CurrencyDTO;
+import dao.CurrencyDao;
+import dto.CurrencyDto;
 import exception.CurrencyNotFoundException;
 import lombok.RequiredArgsConstructor;
 import model.Currency;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @RequiredArgsConstructor
 public class CurrencyService {
-    private final CurrencyDAO currencyDAO;
+    private final CurrencyDao currencyDao;
 
-    public List<CurrencyDTO> getAll() {
-        var currencies = currencyDAO.findAll();
+    public List<CurrencyDto> getAll() {
+        return currencyDao.findAll().stream()
+                .map(CurrencyDto::from)
+                .toList();
 
-        List<CurrencyDTO> currencyDTOs = new ArrayList<>();
-        for (var currency : currencies) {
-            currencyDTOs.add(CurrencyDTO.from(currency));
-        }
-
-        return currencyDTOs;
     }
 
-    public CurrencyDTO getByCode(String code) {
-        var currency = currencyDAO.findByCode(code)
+    public CurrencyDto getByCode(String code) {
+        var currency = currencyDao.findByCode(code)
                 .orElseThrow(() -> new CurrencyNotFoundException("Валюта " + code + " не найдена"));
 
-        return CurrencyDTO.from(currency);
+        return CurrencyDto.from(currency);
     }
 
-    public CurrencyDTO create(String code, String name, String sign) {
+    public CurrencyDto create(String code, String name, String sign) {
         Currency currency = new Currency(code, name, sign);
-        currency = currencyDAO.save(currency);
-        return CurrencyDTO.from(currency);
+        currency = currencyDao.save(currency);
+        return CurrencyDto.from(currency);
     }
 }

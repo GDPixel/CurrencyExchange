@@ -1,8 +1,8 @@
 package listener;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import dao.CurrencyDAO;
-import dao.ExchangeRateDAO;
+import dao.CurrencyDao;
+import dao.ExchangeRateDao;
 import filter.CharsetAndContentFilter;
 import filter.ExceptionHandlingFilter;
 import jakarta.servlet.FilterRegistration;
@@ -33,17 +33,17 @@ public class AppListener implements ServletContextListener {
 
         ObjectMapper objectMapper = new ObjectMapper();
 
-        CurrencyDAO currencyDAO = new CurrencyDAO();
-        ExchangeRateDAO exchangeRateDAO = new ExchangeRateDAO();
+        CurrencyDao currencyDao = new CurrencyDao();
+        ExchangeRateDao exchangeRateDao = new ExchangeRateDao();
 
-        CurrencyService currencyService = new CurrencyService(currencyDAO);
-        ExchangeService exchangeService = new ExchangeService(exchangeRateDAO, currencyDAO);
-        ExchangeRateService exchangeRateService = new ExchangeRateService(currencyDAO, exchangeRateDAO);
+        CurrencyService currencyService = new CurrencyService(currencyDao);
+        ExchangeService exchangeService = new ExchangeService(exchangeRateDao, currencyDao);
+        ExchangeRateService exchangeRateService = new ExchangeRateService(currencyDao, exchangeRateDao);
 
 
         servletContext.setAttribute("objectMapper", objectMapper);
-        servletContext.setAttribute("currencyDAO", currencyDAO);
-        servletContext.setAttribute("exchangeRateDAO", exchangeRateDAO);
+        servletContext.setAttribute("currencyDao", currencyDao);
+        servletContext.setAttribute("exchangeRateDao", exchangeRateDao);
         servletContext.setAttribute("currencyService", currencyService);
         servletContext.setAttribute("exchangeService", exchangeService);
         servletContext.setAttribute("exchangeRateService", exchangeRateService);

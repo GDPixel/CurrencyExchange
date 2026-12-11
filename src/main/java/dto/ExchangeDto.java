@@ -1,15 +1,13 @@
 package dto;
 
-import model.Currency;
-
 import java.math.BigDecimal;
 
-public record ExchangeDTO(CurrencyDTO targetCurrency, CurrencyDTO baseCurrency, BigDecimal rate, BigDecimal amount,
+public record ExchangeDto(CurrencyDto targetCurrency, CurrencyDto baseCurrency, BigDecimal rate, BigDecimal amount,
                           BigDecimal convertedAmount) {
 
     @Override
     public String toString() {
-        return "ExchangeDTO{" +
+        return "ExchangeDto{" +
                "baseCurrency=" + baseCurrency +
                ", targetCurrency=" + targetCurrency +
                ", rate=" + rate +

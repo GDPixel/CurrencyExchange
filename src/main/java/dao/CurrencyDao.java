@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 
-public class CurrencyDAO {
+public class CurrencyDao {
 
     private static final String SAVE_SQL = """
             INSERT INTO currencies (code, full_name, sign)

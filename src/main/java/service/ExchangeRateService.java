@@ -1,8 +1,8 @@
 package service;
 
-import dao.CurrencyDAO;
-import dao.ExchangeRateDAO;
-import dto.ExchangeRateDTO;
+import dao.CurrencyDao;
+import dao.ExchangeRateDao;
+import dto.ExchangeRateDto;
 import exception.CurrencyNotFoundException;
 import exception.ExchangeRateNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -14,39 +14,39 @@ import java.util.List;
 
 @RequiredArgsConstructor
 public class ExchangeRateService {
-    private final CurrencyDAO currencyDAO;
-    private final ExchangeRateDAO exchangeRateDAO;
+    private final CurrencyDao currencyDao;
+    private final ExchangeRateDao exchangeRateDao;
 
-    public List<ExchangeRateDTO> getAll() {
-        return exchangeRateDAO.findAll().stream()
-                .map(ExchangeRateDTO::from)
+    public List<ExchangeRateDto> getAll() {
+        return exchangeRateDao.findAll().stream()
+                .map(ExchangeRateDto::from)
                 .toList();
     }
 
-    public ExchangeRateDTO getByCodePair(String baseCurrencyCode, String targetCurrencyCode) {
-        return exchangeRateDAO.findByCodePair(baseCurrencyCode, targetCurrencyCode)
-                .map(ExchangeRateDTO::from)
+    public ExchangeRateDto getByCodePair(String baseCurrencyCode, String targetCurrencyCode) {
+        return exchangeRateDao.findByCodePair(baseCurrencyCode, targetCurrencyCode)
+                .map(ExchangeRateDto::from)
                 .orElseThrow(() -> new ExchangeRateNotFoundException("Обменный курс для пары не найден"));
     }
 
-    public ExchangeRateDTO create(String baseCurrencyCode, String targetCurrencyCode, BigDecimal rate) {
-        Currency baseCurrency = currencyDAO.findByCode(baseCurrencyCode)
-                .orElseThrow(() -> new CurrencyNotFoundException(baseCurrencyCode + " валюта из валютной пары не существует в БД"));
-        Currency targetCurrency = currencyDAO.findByCode(targetCurrencyCode)
-                .orElseThrow(() -> new CurrencyNotFoundException(targetCurrencyCode + " валюта из валютной пары не существует в БД"));
+    public ExchangeRateDto create(String baseCurrencyCode, String targetCurrencyCode, BigDecimal rate) {
+        Currency baseCurrency = currencyDao.findByCode(baseCurrencyCode)
+                .orElseThrow(() -> new CurrencyNotFoundException("Валюта " + baseCurrencyCode + " из валютной пары не существует в БД"));
+        Currency targetCurrency = currencyDao.findByCode(targetCurrencyCode)
+                .orElseThrow(() -> new CurrencyNotFoundException("Валюта " + targetCurrencyCode + " из валютной пары не существует в БД"));
 
-        ExchangeRate exchangeRate = new ExchangeRate(baseCurrency, targetCurrency, rate);
-        exchangeRate = exchangeRateDAO.save(exchangeRate);
-        return ExchangeRateDTO.from(exchangeRate);
+        var exchangeRate = new ExchangeRate(baseCurrency, targetCurrency, rate);
+        exchangeRate = exchangeRateDao.save(exchangeRate);
+        return ExchangeRateDto.from(exchangeRate);
     }
 
-    public ExchangeRateDTO updateRate(String baseCurrencyCode, String targetCurrencyCode, BigDecimal rate) {
-        ExchangeRate exchangeRate = exchangeRateDAO.findByCodePair(baseCurrencyCode,targetCurrencyCode)
+    public ExchangeRateDto updateRate(String baseCurrencyCode, String targetCurrencyCode, BigDecimal rate) {
+        ExchangeRate exchangeRate = exchangeRateDao.findByCodePair(baseCurrencyCode,targetCurrencyCode)
                         .orElseThrow(()-> new ExchangeRateNotFoundException("Валютная пара отсутствует в базе данных"));
 
         exchangeRate.setRate(rate);
-        exchangeRateDAO.update(exchangeRate);
+        exchangeRateDao.update(exchangeRate);
 
-        return ExchangeRateDTO.from(exchangeRate);
+        return ExchangeRateDto.from(exchangeRate);
     }
 }

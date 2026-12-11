@@ -1,6 +1,6 @@
 package org.example.servlet;
 
-import dto.CurrencyDTO;
+import dto.CurrencyDto;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -10,6 +10,7 @@ import service.CurrencyService;
 import util.ValidationUtil;
 
 import java.io.IOException;
+import java.util.List;
 
 @WebServlet({"/currencies", "/currency/*"})
 public class CurrencyServlet extends BaseServlet {
@@ -23,32 +24,35 @@ public class CurrencyServlet extends BaseServlet {
     }
 
     @Override
-    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String servletPath = req.getServletPath();
-        if (servletPath.equals("/currencies")) {
-            var currencyDTOs = currencyService.getAll();
-            sendJson(resp, HttpServletResponse.SC_OK, currencyDTOs);
-        } else if (servletPath.equals("/currency")) {
 
+        if (servletPath.equals("/currencies")) {
+            List<CurrencyDto> currencies = currencyService.getAll();
+            sendJson(resp, HttpServletResponse.SC_OK, currencies);
+
+        } else if (servletPath.equals("/currency")) {
             String currencyCode = extractPathParameter(req);
             ValidationUtil.validateCurrencyCode(currencyCode);
 
-            var currencyDTO = currencyService.getByCode(currencyCode);
-            sendJson(resp, HttpServletResponse.SC_OK, currencyDTO);
+            CurrencyDto currency = currencyService.getByCode(currencyCode);
+            sendJson(resp, HttpServletResponse.SC_OK, currency);
         }
     }
 
     @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
         String servletPath = req.getServletPath();
+
         if (servletPath.equals("/currencies")) {
             String name = getRequiredParameter(req, "name");
             String code = getRequiredParameter(req, "code");
             String sign = getRequiredParameter(req, "sign");
 
             ValidationUtil.validateCurrency(name, code, sign);
-            CurrencyDTO currencyDTO = currencyService.create(code, name, sign);
-            sendJson(resp, HttpServletResponse.SC_CREATED, currencyDTO);
+
+            CurrencyDto currency = currencyService.create(code, name, sign);
+            sendJson(resp, HttpServletResponse.SC_CREATED, currency);
         }
     }
 }
