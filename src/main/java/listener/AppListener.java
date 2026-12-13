@@ -49,10 +49,23 @@ public class AppListener implements ServletContextListener {
         servletContext.setAttribute("exchangeRateService", exchangeRateService);
 
 
-        FilterRegistration.Dynamic encodingFilter = servletContext.addFilter("CharsetAndContentFilter", new CharsetAndContentFilter());
-        encodingFilter.addMappingForUrlPatterns(null, false, "/*");
+        FilterRegistration.Dynamic encodingFilter = servletContext.addFilter(
+                "CharsetAndContentFilter",
+                new CharsetAndContentFilter()
+        );
 
-        FilterRegistration.Dynamic exceptionFilter = servletContext.addFilter("ExceptionHandlingFilter", new ExceptionHandlingFilter(objectMapper));
+        encodingFilter.addMappingForUrlPatterns(null, false,
+                "/currencies",
+                "/currency/*",
+                "/exchangeRates",
+                "/exchangeRate/*",
+                "/exchange"
+        );
+
+        FilterRegistration.Dynamic exceptionFilter = servletContext.addFilter(
+                "ExceptionHandlingFilter",
+                new ExceptionHandlingFilter(objectMapper)
+        );
         exceptionFilter.addMappingForUrlPatterns(null, false, "/*");
     }
 
