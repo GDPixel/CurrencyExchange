@@ -32,7 +32,7 @@ public class CurrencyServlet extends BaseServlet {
             sendJson(resp, HttpServletResponse.SC_OK, currencies);
 
         } else if (servletPath.equals("/currency")) {
-            String currencyCode = extractPathParameter(req);
+            String currencyCode = extractPathParameter(req).toUpperCase();
             ValidationUtil.validateCurrencyCode(currencyCode);
 
             CurrencyDto currency = currencyService.getByCode(currencyCode);
@@ -46,7 +46,7 @@ public class CurrencyServlet extends BaseServlet {
 
         if (servletPath.equals("/currencies")) {
             String name = getRequiredParameter(req, "name");
-            String code = getRequiredParameter(req, "code");
+            String code = getRequiredParameter(req, "code").toUpperCase();
             String sign = getRequiredParameter(req, "sign");
 
             ValidationUtil.validateCurrency(name, code, sign);

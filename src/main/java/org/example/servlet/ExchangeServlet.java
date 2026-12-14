@@ -28,8 +28,8 @@ public class ExchangeServlet extends BaseServlet {
         String servletPath = req.getServletPath();
 
         if (servletPath.equals("/exchange")) {
-            String baseCurrencyCode = getRequiredParameter(req, "from");
-            String targetCurrencyCode = getRequiredParameter(req, "to");
+            String baseCurrencyCode = getRequiredParameter(req, "from").toUpperCase();
+            String targetCurrencyCode = getRequiredParameter(req, "to").toUpperCase();
             String rawAmount = getRequiredParameter(req, "amount");
 
             CurrencyCodePair pair = new CurrencyCodePair(baseCurrencyCode, targetCurrencyCode);
