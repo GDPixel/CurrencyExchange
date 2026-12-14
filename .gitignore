@@ -6,6 +6,8 @@ out/
 
 src/main/resources/application.properties
 
+*.db
+
 ### IntelliJ IDEA ###
 .idea/
 .idea/modules.xml
