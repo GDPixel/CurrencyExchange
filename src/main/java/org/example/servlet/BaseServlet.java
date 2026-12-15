@@ -19,6 +19,19 @@ public abstract class BaseServlet extends HttpServlet {
         this.mapper = (ObjectMapper) config.getServletContext().getAttribute("objectMapper");
     }
 
+    @Override
+    protected void service(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
+        if ("PATCH".equalsIgnoreCase(req.getMethod())) {
+            doPatch(req, resp);
+        } else {
+            super.service(req, resp);
+        }
+    }
+
+    protected void doPatch(HttpServletRequest req, HttpServletResponse resp) throws IOException {
+        resp.sendError(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+    }
+
     protected void sendJson(HttpServletResponse resp, int statusCode, Object data) throws IOException {
         resp.setStatus(statusCode);
         mapper.writeValue(resp.getWriter(), data);
