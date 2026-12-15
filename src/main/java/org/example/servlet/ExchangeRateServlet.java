@@ -1,15 +1,15 @@
 package org.example.servlet;
 
-import dto.CurrencyCodePair;
-import dto.ExchangeRateDto;
-import exception.WrongInputException;
+import org.example.dto.CurrencyCodePair;
+import org.example.dto.ExchangeRateDto;
+import org.example.exception.WrongInputException;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import service.ExchangeRateService;
-import util.ValidationUtil;
+import org.example.service.ExchangeRateService;
+import org.example.util.ValidationUtil;
 
 import java.io.BufferedReader;
 import java.io.IOException;

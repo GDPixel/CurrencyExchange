@@ -1,13 +1,13 @@
 package org.example.servlet;
 
-import dto.CurrencyDto;
+import org.example.dto.CurrencyDto;
 import jakarta.servlet.ServletConfig;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import service.CurrencyService;
-import util.ValidationUtil;
+import org.example.service.CurrencyService;
+import org.example.util.ValidationUtil;
 
 import java.io.IOException;
 import java.util.List;
