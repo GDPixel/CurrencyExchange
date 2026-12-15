@@ -49,8 +49,8 @@ public class ExchangeRateServlet extends BaseServlet {
         String servletPath = req.getServletPath();
 
         if (servletPath.equals("/exchangeRates")) {
-            String baseCurrencyCode = getRequiredParameter(req, "baseCurrencyCode").toUpperCase();
-            String targetCurrencyCode = getRequiredParameter(req, "targetCurrencyCode").toUpperCase();
+            String baseCurrencyCode = getRequiredParameter(req, "baseCurrencyCode");
+            String targetCurrencyCode = getRequiredParameter(req, "targetCurrencyCode");
             String rawRate = getRequiredParameter(req, "rate");
 
             CurrencyCodePair pair = new CurrencyCodePair(baseCurrencyCode, targetCurrencyCode);
@@ -67,7 +67,7 @@ public class ExchangeRateServlet extends BaseServlet {
         String servletPath = req.getServletPath();
 
         if (servletPath.equals("/exchangeRate")) {
-            String rawPair = extractPathParameter(req).toUpperCase();
+            String rawPair = extractPathParameter(req);
             String rawRate = extractRateFromBody(req);
 
             CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
