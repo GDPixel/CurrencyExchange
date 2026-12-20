@@ -2,7 +2,7 @@ package org.example.dto;
 
 import java.math.BigDecimal;
 
-public record ExchangeDto(CurrencyDto targetCurrency, CurrencyDto baseCurrency, BigDecimal rate, BigDecimal amount,
+public record ExchangeDto(CurrencyDto baseCurrency, CurrencyDto targetCurrency, BigDecimal rate, BigDecimal amount,
                           BigDecimal convertedAmount) {
 
     @Override
