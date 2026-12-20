@@ -14,9 +14,8 @@ import org.example.util.ValidationUtil;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.util.List;
 
-@WebServlet({"/exchangeRates", "/exchangeRate/*"})
+@WebServlet("/exchangeRate/*")
 public class ExchangeRateServlet extends BaseServlet {
     private ExchangeRateService exchangeRateService;
 
@@ -28,54 +27,24 @@ public class ExchangeRateServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        String servletPath = req.getServletPath();
+        String rawPair = extractPathParameter(req);
 
-        if (servletPath.equals("/exchangeRates")) {
-            List<ExchangeRateDto> exchangeRates = exchangeRateService.getAll();
-            sendJson(resp, HttpServletResponse.SC_OK, exchangeRates);
+        CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
 
-        } else if (servletPath.equals("/exchangeRate")) {
-            String rawPair = extractPathParameter(req);
-
-            CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
-
-            ExchangeRateDto exchangeRate = exchangeRateService.getByCodePair(pair.baseCode(), pair.targetCode());
-            sendJson(resp, HttpServletResponse.SC_OK, exchangeRate);
-        }
-    }
-
-    @Override
-    protected void doPost(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        String servletPath = req.getServletPath();
-
-        if (servletPath.equals("/exchangeRates")) {
-            String baseCurrencyCode = getRequiredParameter(req, "baseCurrencyCode");
-            String targetCurrencyCode = getRequiredParameter(req, "targetCurrencyCode");
-            String rawRate = getRequiredParameter(req, "rate");
-
-            CurrencyCodePair pair = new CurrencyCodePair(baseCurrencyCode, targetCurrencyCode);
-            ValidationUtil.validateCurrencyCodePair(pair);
-            BigDecimal rate = ValidationUtil.parseAndValidateRate(rawRate);
-
-            ExchangeRateDto exchangeRate = exchangeRateService.create(pair.baseCode(), pair.targetCode(), rate);
-            sendJson(resp, HttpServletResponse.SC_CREATED, exchangeRate);
-        }
+        ExchangeRateDto exchangeRate = exchangeRateService.getByCodePair(pair.baseCode(), pair.targetCode());
+        sendJson(resp, HttpServletResponse.SC_OK, exchangeRate);
     }
 
     @Override
     protected void doPatch(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        String servletPath = req.getServletPath();
+        String rawPair = extractPathParameter(req);
+        String rawRate = extractRateFromBody(req);
 
-        if (servletPath.equals("/exchangeRate")) {
-            String rawPair = extractPathParameter(req);
-            String rawRate = extractRateFromBody(req);
+        CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
+        BigDecimal rate = ValidationUtil.parseAndValidateRate(rawRate);
 
-            CurrencyCodePair pair = ValidationUtil.parseAndValidateCurrencyCode(rawPair);
-            BigDecimal rate = ValidationUtil.parseAndValidateRate(rawRate);
-
-            ExchangeRateDto exchangeRate = exchangeRateService.updateRate(pair.baseCode(), pair.targetCode(), rate);
-            sendJson(resp, HttpServletResponse.SC_OK, exchangeRate);
-        }
+        ExchangeRateDto exchangeRate = exchangeRateService.updateRate(pair.baseCode(), pair.targetCode(), rate);
+        sendJson(resp, HttpServletResponse.SC_OK, exchangeRate);
     }
 
     private String extractRateFromBody(HttpServletRequest req) throws IOException {

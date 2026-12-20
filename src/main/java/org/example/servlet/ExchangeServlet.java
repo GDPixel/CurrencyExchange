@@ -25,19 +25,15 @@ public class ExchangeServlet extends BaseServlet {
 
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        String servletPath = req.getServletPath();
+        String baseCurrencyCode = getRequiredParameter(req, "from");
+        String targetCurrencyCode = getRequiredParameter(req, "to");
+        String rawAmount = getRequiredParameter(req, "amount");
 
-        if (servletPath.equals("/exchange")) {
-            String baseCurrencyCode = getRequiredParameter(req, "from");
-            String targetCurrencyCode = getRequiredParameter(req, "to");
-            String rawAmount = getRequiredParameter(req, "amount");
+        CurrencyCodePair pair = new CurrencyCodePair(baseCurrencyCode, targetCurrencyCode);
+        ValidationUtil.validateCurrencyCodePair(pair);
+        BigDecimal amount = ValidationUtil.parseAndValidateAmount(rawAmount);
 
-            CurrencyCodePair pair = new CurrencyCodePair(baseCurrencyCode, targetCurrencyCode);
-            ValidationUtil.validateCurrencyCodePair(pair);
-            BigDecimal amount = ValidationUtil.parseAndValidateAmount(rawAmount);
-
-            ExchangeDto exchange = exchangeService.exchange(pair.baseCode(), pair.targetCode(), amount);
-            sendJson(resp, HttpServletResponse.SC_OK, exchange);
-        }
+        ExchangeDto exchange = exchangeService.exchange(pair.baseCode(), pair.targetCode(), amount);
+        sendJson(resp, HttpServletResponse.SC_OK, exchange);
     }
 }
