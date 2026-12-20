@@ -42,8 +42,6 @@ public class AppListener implements ServletContextListener {
 
 
         servletContext.setAttribute("objectMapper", objectMapper);
-        servletContext.setAttribute("currencyDao", currencyDao);
-        servletContext.setAttribute("exchangeRateDao", exchangeRateDao);
         servletContext.setAttribute("currencyService", currencyService);
         servletContext.setAttribute("exchangeService", exchangeService);
         servletContext.setAttribute("exchangeRateService", exchangeRateService);
