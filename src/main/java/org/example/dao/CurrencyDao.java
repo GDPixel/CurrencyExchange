@@ -1,6 +1,6 @@
 package org.example.dao;
 
-import org.example.exception.CodeAlreadyExistException;
+import org.example.exception.CurrencyAlreadyExistException;
 import org.example.exception.DatabaseException;
 import org.example.model.Currency;
 import org.example.util.DataSource;
@@ -54,7 +54,7 @@ public class CurrencyDao {
             return currency;
         } catch (SQLException e) {
             if (e.getErrorCode() == SQLITE_CONSTRAINT_UNIQUE || e.getMessage().contains(UNIQUE_CONSTRAINT_MESSAGE)) {
-                throw new CodeAlreadyExistException(currency.getCode());
+                throw new CurrencyAlreadyExistException(currency.getCode());
             } else {
                 throw new DatabaseException(e);
             }

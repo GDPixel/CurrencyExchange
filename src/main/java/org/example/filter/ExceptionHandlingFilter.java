@@ -23,7 +23,7 @@ public class ExceptionHandlingFilter extends HttpFilter {
             sendError(res, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
         } catch (CurrencyNotFoundException | ExchangeRateNotFoundException | ExchangeException e) {
             sendError(res, HttpServletResponse.SC_NOT_FOUND, e.getMessage());
-        } catch (CodeAlreadyExistException | ExchangeRateAlreadyExistException e) {
+        } catch (CurrencyAlreadyExistException | ExchangeRateAlreadyExistException e) {
             sendError(res, HttpServletResponse.SC_CONFLICT, e.getMessage());
         } catch (DatabaseException e) {
             getServletContext().log("Unexpected DB error", e);
