@@ -13,14 +13,4 @@ public record ExchangeRateDto(Long id, CurrencyDto baseCurrency, CurrencyDto tar
                 CurrencyDto.from(exchangeRate.getTargetCurrency()),
                 exchangeRate.getRate());
     }
-
-    @Override
-    public String toString() {
-        return "ExchangeRateDto{" +
-               "id=" + id +
-               ", baseCurrency=" + baseCurrency +
-               ", targetCurrency=" + targetCurrency +
-               ", rate=" + rate +
-               '}';
-    }
 }
