@@ -64,14 +64,22 @@ public class ValidationUtil {
     }
 
     public static BigDecimal parseAndValidateRate(String rawRate) {
-        return parsePositiveBigDecimal(rawRate, "rate", MAX_RATE);
+        BigDecimal rate = parseAndValidateBigDecimal(rawRate, "rate", MAX_RATE);
+        if (rate.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new WrongInputException(" rate должен быть больше 0");
+        }
+        return rate;
     }
 
     public static BigDecimal parseAndValidateAmount(String rawAmount) {
-        return parsePositiveBigDecimal(rawAmount, "amount", MAX_AMOUNT);
+        BigDecimal amount = parseAndValidateBigDecimal(rawAmount, "amount", MAX_AMOUNT);
+        if (amount.compareTo(BigDecimal.ZERO) < 0) {
+            throw new WrongInputException(" amount не может быть меньше 0");
+        }
+        return amount;
     }
 
-    private static BigDecimal parsePositiveBigDecimal(String rawValue, String fieldName, BigDecimal maxValue) {
+    private static BigDecimal parseAndValidateBigDecimal(String rawValue, String fieldName, BigDecimal maxValue) {
         if (rawValue == null || rawValue.isBlank()) {
             throw new WrongInputException("параметр %s отсутствует".formatted(fieldName));
         }
@@ -81,10 +89,6 @@ public class ValidationUtil {
             value = new BigDecimal(rawValue);
         } catch (NumberFormatException e) {
             throw new WrongInputException(fieldName + " должно быть корректным числом");
-        }
-
-        if (value.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new WrongInputException(fieldName + " должно быть больше нуля");
         }
 
         if (value.compareTo(maxValue) > 0) {
