@@ -12,8 +12,8 @@ public class ExchangeRate {
 
     @Setter
     private Long id;
-    private Currency baseCurrency;
-    private Currency targetCurrency;
+    private final Currency baseCurrency;
+    private final Currency targetCurrency;
 
     @Setter
     private BigDecimal rate;
