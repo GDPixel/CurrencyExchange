@@ -26,6 +26,7 @@ public class ExceptionHandlingFilter extends HttpFilter {
         } catch (CodeAlreadyExistException | ExchangeRateAlreadyExistException e) {
             sendError(res, HttpServletResponse.SC_CONFLICT, e.getMessage());
         } catch (DatabaseException e) {
+            getServletContext().log("Unexpected DB error", e);
             sendError(res, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, e.getMessage());
         } catch (Exception e) {
             sendError(res, HttpServletResponse.SC_INTERNAL_SERVER_ERROR, "Internal server error");

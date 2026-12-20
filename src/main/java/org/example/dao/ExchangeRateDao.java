@@ -67,7 +67,7 @@ public class ExchangeRateDao {
             }
 
         } catch (SQLException e) {
-            throw new DatabaseException();
+            throw new DatabaseException(e);
         }
         return exchangeRates;
     }
@@ -86,7 +86,7 @@ public class ExchangeRateDao {
             }
 
         } catch (SQLException e) {
-            throw new DatabaseException();
+            throw new DatabaseException(e);
         }
     }
 
@@ -104,7 +104,7 @@ public class ExchangeRateDao {
             }
 
         } catch (SQLException e) {
-            throw new DatabaseException();
+            throw new DatabaseException(e);
         }
     }
 
@@ -127,7 +127,7 @@ public class ExchangeRateDao {
             if (e.getErrorCode() == SQLITE_CONSTRAINT_UNIQUE || e.getMessage().contains(UNIQUE_CONSTRAINT_MESSAGE)) {
                 throw new ExchangeRateAlreadyExistException("Валютная пара с таким кодом уже существует");
             } else {
-                throw new DatabaseException();
+                throw new DatabaseException(e);
             }
         }
     }
@@ -142,7 +142,7 @@ public class ExchangeRateDao {
 
             preparedStatement.executeUpdate();
         } catch (SQLException e) {
-            throw new DatabaseException();
+            throw new DatabaseException(e);
         }
     }
 

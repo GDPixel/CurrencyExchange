@@ -56,7 +56,7 @@ public class CurrencyDao {
             if (e.getErrorCode() == SQLITE_CONSTRAINT_UNIQUE || e.getMessage().contains(UNIQUE_CONSTRAINT_MESSAGE)) {
                 throw new CodeAlreadyExistException(currency.getCode());
             } else {
-                throw new DatabaseException();
+                throw new DatabaseException(e);
             }
         }
     }
@@ -74,7 +74,7 @@ public class CurrencyDao {
             }
 
         } catch (SQLException e) {
-            throw new DatabaseException();
+            throw new DatabaseException(e);
         }
     }
 
@@ -88,7 +88,7 @@ public class CurrencyDao {
             }
 
         } catch (SQLException e) {
-            throw new DatabaseException();
+            throw new DatabaseException(e);
         }
         return currencies;
     }
