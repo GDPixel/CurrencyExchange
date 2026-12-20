@@ -20,9 +20,7 @@ public class ExchangeRateDao {
 
     private static final String UPDATE_SQL = """
             UPDATE exchange_rates
-            SET base_currency_id = ?,
-                target_currency_id = ?,
-                rate = ?
+            SET rate = ?
             WHERE id = ?
             """;
 
@@ -135,10 +133,8 @@ public class ExchangeRateDao {
     public void update(ExchangeRate exchangeRate) {
         try (var connection = DataSource.getConnection()) {
             PreparedStatement preparedStatement = connection.prepareStatement(UPDATE_SQL);
-            preparedStatement.setLong(1, exchangeRate.getBaseCurrency().getId());
-            preparedStatement.setLong(2, exchangeRate.getTargetCurrency().getId());
-            preparedStatement.setBigDecimal(3, exchangeRate.getRate());
-            preparedStatement.setLong(4, exchangeRate.getId());
+            preparedStatement.setBigDecimal(1, exchangeRate.getRate());
+            preparedStatement.setLong(2, exchangeRate.getId());
 
             preparedStatement.executeUpdate();
         } catch (SQLException e) {
