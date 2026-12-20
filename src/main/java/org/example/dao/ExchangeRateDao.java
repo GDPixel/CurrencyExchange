@@ -60,8 +60,8 @@ public class ExchangeRateDao {
     public List<ExchangeRate> findAll() {
         List<ExchangeRate> exchangeRates = new ArrayList<>();
         try (var connection = DataSource.getConnection()) {
-            var preparedStatement = connection.prepareStatement(FIND_ALL_SQL);
-            var resultSet = preparedStatement.executeQuery();
+            PreparedStatement preparedStatement = connection.prepareStatement(FIND_ALL_SQL);
+            ResultSet resultSet = preparedStatement.executeQuery();
             while (resultSet.next()) {
                 exchangeRates.add(builtExchangeRate(resultSet));
             }
@@ -74,10 +74,10 @@ public class ExchangeRateDao {
 
     public Optional<ExchangeRate> findByBaseAndTargetIds(Long baseCurrencyId, Long targetCurrencyId) {
         try (var connection = DataSource.getConnection()) {
-            var preparedStatement = connection.prepareStatement(FIND_BY_BASE_AND_TARGET_IDS);
+            PreparedStatement preparedStatement = connection.prepareStatement(FIND_BY_BASE_AND_TARGET_IDS);
             preparedStatement.setLong(1, baseCurrencyId);
             preparedStatement.setLong(2, targetCurrencyId);
-            var resultSet = preparedStatement.executeQuery();
+            ResultSet resultSet = preparedStatement.executeQuery();
 
             if (resultSet.next()) {
                 return Optional.of(builtExchangeRate(resultSet));
@@ -92,10 +92,10 @@ public class ExchangeRateDao {
 
     public Optional<ExchangeRate> findByCodePair(String baseCurrencyCode, String targetCurrencyCode) {
         try (var connection = DataSource.getConnection()) {
-            var preparedStatement = connection.prepareStatement(FIND_BY_CODE_PAIR);
+            PreparedStatement preparedStatement = connection.prepareStatement(FIND_BY_CODE_PAIR);
             preparedStatement.setString(1, baseCurrencyCode);
             preparedStatement.setString(2, targetCurrencyCode);
-            var resultSet = preparedStatement.executeQuery();
+            ResultSet resultSet = preparedStatement.executeQuery();
 
             if (resultSet.next()) {
                 return Optional.of(builtExchangeRate(resultSet));
@@ -110,13 +110,13 @@ public class ExchangeRateDao {
 
     public ExchangeRate save(ExchangeRate exchangeRate) {
         try (var connection = DataSource.getConnection()) {
-            var preparedStatement = connection.prepareStatement(SAVE_SQL, Statement.RETURN_GENERATED_KEYS);
+            PreparedStatement preparedStatement = connection.prepareStatement(SAVE_SQL, Statement.RETURN_GENERATED_KEYS);
             preparedStatement.setLong(1, exchangeRate.getBaseCurrency().getId());
             preparedStatement.setLong(2, exchangeRate.getTargetCurrency().getId());
             preparedStatement.setBigDecimal(3, exchangeRate.getRate());
             preparedStatement.executeUpdate();
 
-            var generatedKeys = preparedStatement.getGeneratedKeys();
+            ResultSet generatedKeys = preparedStatement.getGeneratedKeys();
             if (generatedKeys.next()) {
                 exchangeRate.setId(generatedKeys.getLong(1));
             }
@@ -134,7 +134,7 @@ public class ExchangeRateDao {
 
     public void update(ExchangeRate exchangeRate) {
         try (var connection = DataSource.getConnection()) {
-            var preparedStatement = connection.prepareStatement(UPDATE_SQL);
+            PreparedStatement preparedStatement = connection.prepareStatement(UPDATE_SQL);
             preparedStatement.setLong(1, exchangeRate.getBaseCurrency().getId());
             preparedStatement.setLong(2, exchangeRate.getTargetCurrency().getId());
             preparedStatement.setBigDecimal(3, exchangeRate.getRate());

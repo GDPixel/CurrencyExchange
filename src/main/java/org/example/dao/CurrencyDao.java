@@ -39,13 +39,13 @@ public class CurrencyDao {
 
     public Currency save(Currency currency) {
         try (var connection = DataSource.getConnection()) {
-            var preparedStatement = connection.prepareStatement(SAVE_SQL, Statement.RETURN_GENERATED_KEYS);
+            PreparedStatement preparedStatement = connection.prepareStatement(SAVE_SQL, Statement.RETURN_GENERATED_KEYS);
             preparedStatement.setString(1, currency.getCode());
             preparedStatement.setString(2, currency.getFullName());
             preparedStatement.setString(3, currency.getSign());
             preparedStatement.executeUpdate();
 
-            var generatedKeys = preparedStatement.getGeneratedKeys();
+            ResultSet generatedKeys = preparedStatement.getGeneratedKeys();
 
             if (generatedKeys.next()) {
                 currency.setId(generatedKeys.getLong(1));
@@ -63,9 +63,9 @@ public class CurrencyDao {
 
     public Optional<Currency> findByCode(String code) {
         try (var connection = DataSource.getConnection()) {
-            var preparedStatement = connection.prepareStatement(FIND_BY_CODE_SQL);
+            PreparedStatement preparedStatement = connection.prepareStatement(FIND_BY_CODE_SQL);
             preparedStatement.setString(1, code);
-            var resultSet = preparedStatement.executeQuery();
+            ResultSet resultSet = preparedStatement.executeQuery();
 
             if (resultSet.next()) {
                 return Optional.of(builtCurrency(resultSet));
@@ -81,8 +81,8 @@ public class CurrencyDao {
     public List<Currency> findAll() {
         List<Currency> currencies = new ArrayList<>();
         try (var connection = DataSource.getConnection()) {
-            var preparedStatement = connection.prepareStatement(FIND_ALL_SQL);
-            var resultSet = preparedStatement.executeQuery();
+            PreparedStatement preparedStatement = connection.prepareStatement(FIND_ALL_SQL);
+            ResultSet resultSet = preparedStatement.executeQuery();
             while (resultSet.next()) {
                 currencies.add(builtCurrency(resultSet));
             }
