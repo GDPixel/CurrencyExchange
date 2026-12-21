@@ -37,7 +37,7 @@ public class AppListener implements ServletContextListener {
         ExchangeRateDao exchangeRateDao = new ExchangeRateDao();
 
         CurrencyService currencyService = new CurrencyService(currencyDao);
-        ExchangeService exchangeService = new ExchangeService(exchangeRateDao, currencyDao);
+        ExchangeService exchangeService = new ExchangeService(exchangeRateDao);
         ExchangeRateService exchangeRateService = new ExchangeRateService(currencyDao, exchangeRateDao);
 
 

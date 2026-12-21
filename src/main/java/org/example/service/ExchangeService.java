@@ -1,12 +1,10 @@
 package org.example.service;
 
-import org.example.dao.CurrencyDao;
 import org.example.dao.ExchangeRateDao;
 import org.example.dto.CurrencyDto;
 import org.example.dto.ExchangeDto;
 import org.example.exception.ExchangeException;
 import lombok.RequiredArgsConstructor;
-import org.example.model.Currency;
 import org.example.model.ExchangeRate;
 
 import java.math.BigDecimal;
@@ -18,48 +16,71 @@ public class ExchangeService {
     private static final int RATE_SCALE = 6;
     private static final int AMOUNT_SCALE = 2;
     private static final String PIVOT_CURRENCY_CODE = "USD";
+    private static final RoundingMode ROUNDING_MODE = RoundingMode.HALF_EVEN;
 
     private final ExchangeRateDao exchangeRateDao;
-    private final CurrencyDao currencyDao;
 
-    public ExchangeDto exchange(String fromCurrencyCode, String toCurrencyCode, BigDecimal amount) {
-        Currency from = currencyDao.findByCode(fromCurrencyCode)
-                .orElseThrow(ExchangeException::new);
-        Currency to = currencyDao.findByCode(toCurrencyCode)
+    public ExchangeDto exchange(String fromCode, String toCode, BigDecimal amount) {
+        ExchangeRate rate = findRate(fromCode, toCode)
                 .orElseThrow(ExchangeException::new);
 
-        BigDecimal rate = findRate(from, to)
-                .orElseThrow(ExchangeException::new);
+        BigDecimal convertedAmount = amount.multiply(rate.getRate()).setScale(AMOUNT_SCALE, ROUNDING_MODE);
 
-        BigDecimal convertedAmount = amount.multiply(rate).setScale(AMOUNT_SCALE, RoundingMode.HALF_EVEN);
-
-        return new ExchangeDto(CurrencyDto.from(from), CurrencyDto.from(to), rate, amount, convertedAmount);
+        return new ExchangeDto(
+                CurrencyDto.from(rate.getBaseCurrency()),
+                CurrencyDto.from(rate.getTargetCurrency()),
+                rate.getRate(),
+                amount,
+                convertedAmount
+        );
     }
 
-    private Optional<BigDecimal> findRate(Currency from, Currency to) {
-        return findDirectRate(from, to)
-                .or(() -> findReverseRate(from, to))
-                .or(() -> currencyDao.findByCode(PIVOT_CURRENCY_CODE)
-                        .flatMap(pivot -> findCrossRate(from, to, pivot)));
+    private Optional<ExchangeRate> findRate(String fromCode, String toCode) {
+        return findDirectRate(fromCode, toCode)
+                .or(() -> findReverseRate(fromCode, toCode))
+                .or(() -> findCrossRate(fromCode, toCode));
     }
 
-    private Optional<BigDecimal> findDirectRate(Currency from, Currency to) {
-        return exchangeRateDao.findByBaseAndTargetIds(from.getId(), to.getId())
-                .map(ExchangeRate::getRate);
+    private Optional<ExchangeRate> findDirectRate(String fromCode, String toCode) {
+        return exchangeRateDao.findByCodePair(fromCode, toCode);
     }
 
-    private Optional<BigDecimal> findReverseRate(Currency from, Currency to) {
-        return findDirectRate(to, from)
-                .map(rate -> BigDecimal.ONE.divide(rate, RATE_SCALE, RoundingMode.HALF_EVEN));
+    private Optional<ExchangeRate> findReverseRate(String fromCode, String toCode) {
+        return findDirectRate(toCode, fromCode)
+                .map(rate -> new ExchangeRate(
+                        rate.getTargetCurrency(),
+                        rate.getBaseCurrency(),
+                        calculateReverseRate(rate.getRate())
+                ));
     }
 
-    private Optional<BigDecimal> findCrossRate(Currency from, Currency to, Currency pivotCurrency) {
-        return findDirectRate(pivotCurrency, from)
-                .flatMap(baseRate -> findDirectRate(pivotCurrency, to)
-                        .map(targetRate -> calculateCrossRate(baseRate, targetRate)));
+    private BigDecimal calculateReverseRate(BigDecimal rate) {
+        return BigDecimal.ONE.divide(rate, RATE_SCALE, ROUNDING_MODE);
+    }
+
+    private Optional<ExchangeRate> findCrossRate(String fromCode, String toCode) {
+        Optional<ExchangeRate> baseRateOpt = findDirectRate(PIVOT_CURRENCY_CODE, fromCode);
+        if (baseRateOpt.isEmpty()) {
+            return Optional.empty();
+        }
+
+        Optional<ExchangeRate> targetRateOpt = findDirectRate(PIVOT_CURRENCY_CODE, toCode);
+        if (targetRateOpt.isEmpty()) {
+            return Optional.empty();
+        }
+
+        ExchangeRate baseRate = baseRateOpt.get();
+        ExchangeRate targetRate = targetRateOpt.get();
+        BigDecimal crossRate = calculateCrossRate(baseRate.getRate(), targetRate.getRate());
+
+        return Optional.of(new ExchangeRate(
+                baseRate.getTargetCurrency(),
+                targetRate.getTargetCurrency(),
+                crossRate
+        ));
     }
 
     private BigDecimal calculateCrossRate(BigDecimal baseRate, BigDecimal targetRate) {
-        return targetRate.divide(baseRate, RATE_SCALE, RoundingMode.HALF_EVEN);
+        return targetRate.divide(baseRate, RATE_SCALE, ROUNDING_MODE);
     }
 }
